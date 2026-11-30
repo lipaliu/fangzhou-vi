@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方舟智创 FANGZHOU · 动态视觉识别系统 VI 4.0</title>
+<style>
+@font-face { font-family: "FZDisplay"; src: url(data:font/woff2;base64,__FONT_DISP__) format("woff2"); }
+@font-face { font-family: "FZReading"; src: url(data:font/woff2;base64,__FONT_READ__) format("woff2"); }
+
+:root {
+  --bg0:#051016; --bg1:#0A1C23; --sea:#14354E; --plume:#2E7188; --accent:#3B858D; --glow:#2BCFE1; --glow2:#6FA8FF; --mint:#8FDCD2;
+  --glow-rgb:43 207 225; --accent-rgb:59 133 141; --bg0-rgb:5 16 22;
+  --silver:#C7CBD0; --paper:#F2F3EF; --ink:#101314; --fg:#E6F1F3; --fg2:#93AAB0; --line:rgba(255,255,255,.08);
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg0); color: var(--fg); font-family: var(--font); font-weight: 400; -webkit-font-smoothing: antialiased; transition: background .6s; overflow-x: hidden; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.lab { font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+.b { font-weight: 600; }
+
+/* ---------- dock ---------- */
+.dock { position: fixed; top: 16px; right: 18px; z-index: 100; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; background: rgb(var(--bg0-rgb) / .72); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 20px 40px rgba(0,0,0,.35); }
+.dock .grp { display: flex; align-items: center; gap: 8px; }
+.dock .grp > span { font-size: 11px; color: var(--fg2); letter-spacing: .12em; }
+.th { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .3s var(--ease); position: relative; }
+.th:hover { transform: scale(1.15); }
+.th.on { border-color: #fff; }
+.th[title]:hover::after { content: attr(title); position: absolute; top: 32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #000; color: #fff; }
+.dock select { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 5px 8px; font-size: 12px; outline: none; }
+.dock select option { background: #0B1A20; }
+.dock input[type=range] { width: 90px; accent-color: var(--glow); }
+.tog { padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); font-size: 12px; cursor: pointer; background: rgba(255,255,255,.04); }
+.tog.on { background: var(--glow); color: #031015; border-color: var(--glow); font-weight: 600; }
+
+/* ---------- layout ---------- */
+.side { position: fixed; left: 0; top: 0; bottom: 0; width: 200px; padding: 26px 20px; background: rgb(var(--bg0-rgb) / .86); border-right: 1px solid var(--line); z-index: 50; backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: 24px; }
+.side .lg-h { width: 128px; }
+.side ol { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.side a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--fg2); text-decoration: none; border-left: 2px solid transparent; transition: .3s var(--ease); }
+.side a span { font-size: 10px; color: var(--plume); font-variant-numeric: tabular-nums; }
+.side a:hover, .side a.on { background: rgb(var(--glow-rgb) / .08); color: #fff; border-left-color: var(--glow); }
+.side .foot { margin-top: auto; font-size: 10px; line-height: 1.8; color: var(--plume); letter-spacing: .1em; }
+main { margin-left: 200px; }
+section { padding: 110px 64px 100px; border-top: 1px solid var(--line); position: relative; }
+.wrap { max-width: 1240px; margin: 0 auto; position: relative; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; margin-bottom: 46px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.head .no { color: var(--glow); margin-bottom: 12px; }
+.head h2 { font-weight: 600; font-size: 46px; letter-spacing: .04em; line-height: 1.1; color: #fff; }
+.head p { max-width: 470px; font-size: 14px; line-height: 1.85; color: var(--fg2); }
+h3.sub { color: var(--glow); margin: 54px 0 18px; display: flex; align-items: center; gap: 12px; }
+h3.sub::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--glow-rgb) / .35), transparent); }
+.g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.tile { position: relative; border-radius: 16px; overflow: hidden; background: var(--bg1); border: 1px solid var(--line); transition: border-color .4s, transform .5s var(--ease), background .6s; }
+.tile:hover { border-color: rgb(var(--glow-rgb) / .35); }
+.cap { font-size: 12px; color: var(--fg2); margin-top: 10px; line-height: 1.7; letter-spacing: .04em; }
+.cap b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+.tex, .live { position: absolute; inset: 0; width: 100%; height: 100%; background-size: 100% 100%; display: block; }
+.center { display: flex; align-items: center; justify-content: center; }
+
+/* reveal */
+.rv { opacity: 0; transform: translateY(34px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
+.rv.in { opacity: 1; transform: none; }
+.nomotion *, .nomotion *::before, .nomotion *::after { animation-play-state: paused !important; }
+
+/* ---------- logo assets ---------- */
+.logo { display: block; background-repeat: no-repeat; background-size: contain; background-position: left center; }
+.lg-h { aspect-ratio: 979/220; }
+.lg-s { aspect-ratio: 571/442; background-position: center; }
+.lg-hl { background-image: url(data:image/png;base64,__LOGO10__); }
+.lg-hd { background-image: url(data:image/png;base64,__LOGO2__); }
+.lg-sl { background-image: url(data:image/png;base64,__LOGO9__); }
+.wm { aspect-ratio: 579/220; background-size: 169.1% 100%; background-position: 100% 0; background-repeat: no-repeat; background-image: url(data:image/png;base64,__LOGO10__); }
+:where(.lg-hl, .lg-hd, .lg-sl, .wm) { position: relative; }
+.lg-hl::after, .lg-hd::after, .lg-sl::after, .wm::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--an, linear-gradient(108deg, #C0FBFF 0%, var(--glow) 38%, var(--mint) 74%, var(--glow) 100%)); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: left center; mask-position: left center; transition: background .6s; }
+.lg-hl::after { -webkit-mask-image: url(data:image/png;base64,__M10__); mask-image: url(data:image/png;base64,__M10__); filter: drop-shadow(0 0 3.5px rgb(var(--glow-rgb) / .58)); }
+.lg-hd::after { -webkit-mask-image: url(data:image/png;base64,__M2__); mask-image: url(data:image/png;base64,__M2__); background: var(--an, linear-gradient(110deg, var(--sea) 0%, var(--accent) 52%, var(--plume) 100%)); }
+.lg-sl::after { -webkit-mask-image: url(data:image/png;base64,__M9__); mask-image: url(data:image/png;base64,__M9__); -webkit-mask-position: center; mask-position: center; filter: drop-shadow(0 0 3.5px rgb(var(--glow-rgb) / .58)); }
+.wm::after { -webkit-mask-image: url(data:image/png;base64,__M10__); mask-image: url(data:image/png;base64,__M10__); -webkit-mask-size: 169.1% 100%; mask-size: 169.1% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+body.an-orig { --an: linear-gradient(110deg, #93A8E6, #8094D6 60%, #C9D2F2); }
+.emb { aspect-ratio: 304/220; background-size: 322.04% 100%; background-position: 0 0; background-repeat: no-repeat; background-image: url(data:image/png;base64,__LOGO10__); }
+.emb-wire-light rect { fill: rgb(var(--glow-rgb) / .05); stroke: var(--glow); stroke-width: 6.2; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgb(var(--glow-rgb) / .65)); }
+.emb-wire-dark rect { fill: none; stroke: var(--accent); stroke-width: 7.4; stroke-linejoin: round; }
+
+/* ---------- traces background (chip wiring) ---------- */
+.traces { position: absolute; inset: -40px; background: repeating-linear-gradient(135deg, rgb(var(--glow-rgb) / .09) 0 1px, transparent 1px 16px); animation: drift 16s linear infinite; mask-image: radial-gradient(ellipse at 50% 55%, #000 30%, transparent 75%); }
+@keyframes drift { to { transform: translate(32px, 32px); } }
+
+/* ---------- 3D chip (Smoked Glass + Luminous Wireframe) ---------- */
+.chip-scene { position: relative; perspective: 1500px; display: flex; align-items: center; justify-content: center; }
+.chip-world { position: relative; transform-style: preserve-3d; }
+.cb { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--d); transform-style: preserve-3d; transform: translateZ(var(--z, 0px)); transition: transform 1.1s var(--ease); }
+.cb > i { position: absolute; display: block; }
+.cb .ft { inset: 0; transform: translateZ(var(--h)); }
+.cb .fk { inset: 0; transform: translateZ(0px); }
+.cb .ff { left: 0; top: var(--d); width: var(--w); height: var(--h); transform-origin: top; transform: rotateX(90deg); }
+.cb .fb { left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: top; transform: rotateX(90deg); }
+.cb .fl { left: 0; top: 0; width: var(--h); height: var(--d); transform-origin: left; transform: rotateY(-90deg); }
+.cb .fr { left: var(--w); top: 0; width: var(--h); height: var(--d); transform-origin: left; transform: rotateY(-90deg); }
+.mod .ft { border-radius: 3px; border: 1.6px solid var(--glow); background: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(59,133,141,.24) 28%, rgb(var(--bg0-rgb) / .76) 72%, rgb(var(--glow-rgb) / .18) 100%); box-shadow: inset 0 0 10px rgb(var(--glow-rgb) / .28), 0 0 9px rgb(var(--glow-rgb) / .42); }
+.mod .fk { border-radius: 3px; border: 1.5px solid rgb(var(--glow-rgb) / .92); background: linear-gradient(135deg, rgba(255,255,255,.11) 0%, rgba(59,133,141,.20) 32%, rgb(var(--bg0-rgb) / .74) 72%, rgb(var(--glow-rgb) / .16) 100%); box-shadow: inset 0 0 9px rgb(var(--glow-rgb) / .24), 0 0 8px rgb(var(--glow-rgb) / .36); }
+.mod .ff { background: linear-gradient(180deg, rgb(var(--glow-rgb) / .22), rgb(var(--bg0-rgb) / .68)); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .58); }
+.mod .fb { background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(59,133,141,.38)); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .68); }
+.mod .fl { background: linear-gradient(90deg, rgba(255,255,255,.14), rgb(var(--bg0-rgb) / .62)); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .55); }
+.mod .fr { background: linear-gradient(90deg, rgba(59,133,141,.28), rgb(var(--bg0-rgb) / .74)); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .52); }
+.plate .ft { background: repeating-linear-gradient(0deg, rgb(var(--glow-rgb) / .08) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgb(var(--glow-rgb) / .08) 0 1px, transparent 1px 18px), radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / .18), transparent 55%), linear-gradient(140deg, var(--glow) -35%, var(--accent) 32%, var(--sea) 88%); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .45); }
+.plate .ff, .plate .fb, .plate .fl, .plate .fr { background: linear-gradient(180deg, var(--plume), var(--bg0)); box-shadow: inset 0 0 0 .5px rgb(var(--glow-rgb) / .25); }
+.sink .ft { background: #05090B; }
+.sink .ff, .sink .fb, .sink .fl, .sink .fr { background: repeating-linear-gradient(90deg, #0B1113 0 5px, #1C2427 5px 7px); }
+.sink .fl, .sink .fr { background: repeating-linear-gradient(180deg, #0B1113 0 5px, #1C2427 5px 7px); }
+.plate-deco { position: absolute; inset: 0; transform: translateZ(calc(var(--h) + .5px)); pointer-events: none; }
+.plate-deco .screw { position: absolute; width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgb(var(--glow-rgb) / .75); background: radial-gradient(circle at 35% 35%, #fff, var(--sea)); }
+.plate-deco .txt { position: absolute; font-size: 9px; letter-spacing: .5em; color: rgba(255,255,255,.78); font-weight: 500; }
+.plate-deco .ticks { position: absolute; display: flex; flex-direction: column; gap: 4px; }
+.plate-deco .ticks i { display: block; height: 1px; background: rgb(var(--glow-rgb) / .75); }
+.chip-shadow { position: absolute; border-radius: 30px; background: rgba(0,0,0,.6); filter: blur(30px); transform: translateZ(-2px); }
+.bob, .mods { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; }
+.mods { transform-origin: 50% 50% var(--zbase); transition: transform 1.15s var(--ease); }
+.exploded .mods { transform: translateZ(var(--stand)) rotateX(-90deg); }
+.exploded .bob { animation: bob 3.6s ease-in-out 1.15s infinite; }
+@keyframes bob { 0%, 100% { transform: translateZ(0px); } 50% { transform: translateZ(10px); } }
+.proj { position: absolute; inset: 0; transform: translateZ(var(--pz)); pointer-events: none; opacity: 0; transition: opacity 1.1s var(--ease); }
+.proj .reflect { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -25%); width: calc(var(--ew) * 1.08); height: calc(var(--eh) * .68); border-radius: 50%; background: radial-gradient(ellipse at 50% 42%, rgb(var(--glow-rgb) / .52) 0%, rgba(2, 18, 22, .62) 44%, transparent 76%); filter: blur(10px); }
+.proj .proj-line { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--ew) * .96); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--glow) 22%, #C0FBFF 50%, var(--glow) 78%, transparent); box-shadow: 0 0 14px 2px rgb(var(--glow-rgb) / .65); }
+.exploded .proj { opacity: .98; animation: projPulse 3.6s ease-in-out 1.15s infinite; }
+@keyframes projPulse { 0%, 100% { opacity: .98; } 50% { opacity: .65; } }
+
+/* ---------- logo variants ---------- */
+.var { height: 230px; display: flex; align-items: center; justify-content: center; }
+.var.master { border-color: rgb(var(--glow-rgb) / .55); background: radial-gradient(ellipse at 50% 45%, rgb(var(--glow-rgb) / .10), var(--bg1) 72%); box-shadow: inset 0 0 0 1px rgb(var(--glow-rgb) / .18); }
+.var svg { width: 58%; overflow: visible; }
+.var .tag { position: absolute; left: 14px; top: 12px; color: var(--glow); }
+.v-outline rect { fill: rgb(var(--glow-rgb) / .04); stroke: var(--glow); stroke-width: 3.4; stroke-linejoin: round; stroke-dasharray: 300; filter: drop-shadow(0 0 4px rgb(var(--glow-rgb) / .55)); animation: dash 3.2s var(--ease) infinite alternate; }
+@keyframes dash { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+.v-dot circle { fill: var(--glow); animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+.v-pulse rect { fill: var(--plume); animation: pulse 2.4s var(--ease) infinite; }
+@keyframes pulse { 0%,60%,100% { fill: var(--plume); } 20% { fill: var(--glow); filter: drop-shadow(0 0 8px var(--glow)); } }
+.v-scan .bar { animation: scan 2.6s linear infinite; }
+@keyframes scan { from { transform: translateY(-60px); } to { transform: translateY(260px); } }
+.v-loader rect { fill: #fff; animation: load 2.8s steps(1) infinite; }
+@keyframes load { 0% { opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+.v-holo g { mix-blend-mode: screen; }
+.v-holo .c1 { animation: jit1 2.2s steps(2) infinite; } .v-holo .c2 { animation: jit2 2.2s steps(2) infinite; }
+@keyframes jit1 { 0%,86%,100% { transform: none; } 88% { transform: translate(-6px, 1px); } 92% { transform: translate(4px, -1px); } }
+@keyframes jit2 { 0%,86%,100% { transform: none; } 88% { transform: translate(6px, -1px); } 92% { transform: translate(-3px, 2px); } }
+.v-grid rect.bg { fill: rgb(var(--glow-rgb) / .08); animation: twinkle 3s ease-in-out infinite; }
+.v-grid rect.fg { fill: #fff; }
+
+/* motion lockup */
+.motion-lock { height: 300px; display: flex; align-items: center; justify-content: center; gap: 4%; }
+.motion-lock svg { width: 22%; overflow: visible; }
+.motion-lock svg rect.wb { fill: rgb(var(--glow-rgb) / .04); stroke: var(--glow); stroke-width: 5.4; stroke-linejoin: round; stroke-dasharray: 320; filter: drop-shadow(0 0 5px rgb(var(--glow-rgb) / .55)); animation: wireDraw 6s var(--ease) infinite; }
+@keyframes wireDraw { 0% { stroke-dashoffset: 320; opacity: 0; fill: transparent; } 10% { opacity: 1; } 26% { stroke-dashoffset: 0; fill: rgb(var(--glow-rgb) / .16); } 36%,82% { stroke-dashoffset: 0; opacity: 1; fill: rgb(var(--glow-rgb) / .04); } 96%,100% { stroke-dashoffset: -320; opacity: 0; fill: transparent; } }
+.motion-lock .wm { width: 46%; animation: wipe 6s var(--ease) infinite; }
+@keyframes wipe { 0%,18% { clip-path: inset(0 100% 0 0); } 34%,82% { clip-path: inset(0 0 0 0); } 94%,100% { clip-path: inset(0 0 0 100%); } }
+
+/* ---------- cover ---------- */
+.cover { height: 100vh; min-height: 720px; padding: 0; border: 0; overflow: hidden; }
+.cover .inner { position: absolute; left: 70px; bottom: 80px; right: 46%; z-index: 3; }
+.cover .lg-h { width: 260px; margin-bottom: 54px; }
+.cover .eyebrow { color: var(--mint); margin-bottom: 18px; }
+.cover h1 { font-weight: 600; font-size: 84px; line-height: 1.08; letter-spacing: .03em; color: #fff; }
+.cover h1 .w { display: inline-block; opacity: 0; transform: translateY(40px) rotateX(60deg); animation: rise 1.2s var(--ease) forwards; }
+.cover h1 em { font-style: normal; background: linear-gradient(90deg, var(--glow), var(--glow2), var(--glow)); background-size: 200% 100%; -webkit-background-clip: text; color: transparent; animation: rise 1.2s var(--ease) forwards, shine 5s linear infinite; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes shine { to { background-position: -200% 0; } }
+.cover p { margin-top: 28px; max-width: 520px; font-size: 16px; line-height: 1.9; color: rgba(225,240,243,.84); font-weight: 300; }
+.cover .chip-scene { position: absolute; right: 2%; top: 8%; width: 48%; height: 84%; z-index: 2; }
+.cover .vert { position: absolute; right: 30px; bottom: 60px; writing-mode: vertical-rl; color: var(--mint); z-index: 3; }
+.cover .scroll { position: absolute; left: 70px; bottom: 30px; z-index: 3; font-size: 11px; color: var(--fg2); letter-spacing: .3em; display: flex; align-items: center; gap: 10px; }
+.cover .scroll i { width: 40px; height: 1px; background: var(--glow); animation: grow 2s var(--ease) infinite; transform-origin: left; }
+@keyframes grow { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* ---------- color ---------- */
+.sw { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--bg1); transition: transform .5s var(--ease); }
+.sw:hover { transform: translateY(-6px); }
+.sw .c { height: 150px; position: relative; transition: background .6s; }
+.sw.big .c { height: 210px; }
+.sw .c span { position: absolute; left: 16px; bottom: 14px; }
+.sw .t { padding: 14px 16px 16px; font-size: 11px; line-height: 1.75; color: var(--fg2); }
+.sw .t b { display: block; font-size: 18px; color: #fff; margin-bottom: 6px; letter-spacing: .04em; }
+.ratio { display: flex; height: 64px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.ratio div { display: flex; align-items: flex-end; padding: 10px 12px; font-size: 11px; letter-spacing: .08em; transition: background .6s; }
+.grad { height: 120px; border-radius: 14px; position: relative; overflow: hidden; background-size: 200% 100% !important; animation: gshift 8s ease-in-out infinite alternate; }
+@keyframes gshift { to { background-position: 100% 0; } }
+.grad span { position: absolute; left: 16px; bottom: 12px; color: rgba(255,255,255,.88); }
+.picker { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg1); flex-wrap: wrap; }
+.picker input[type=range] { width: 260px; accent-color: var(--glow); }
+.hue { height: 10px; width: 260px; border-radius: 5px; background: linear-gradient(90deg, hsl(0 70% 45%), hsl(60 70% 45%), hsl(120 70% 45%), hsl(180 70% 45%), hsl(240 70% 45%), hsl(300 70% 45%), hsl(360 70% 45%)); }
+
+/* ---------- type ---------- */
+.spec { padding: 34px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: end; }
+.spec .giant { font-size: 150px; line-height: .95; font-weight: 600; color: #fff; letter-spacing: .02em; background: linear-gradient(180deg, #fff 30%, var(--mint)); -webkit-background-clip: text; color: transparent; }
+.weights { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 22px; }
+.weights div { padding: 16px 0 12px; border-top: 1px solid var(--line); font-size: 30px; color: #fff; }
+.weights small { display: block; font-size: 11px; color: var(--fg2); margin-top: 6px; }
+.tester { padding: 26px 30px; }
+.tester .ctl { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--fg2); margin-bottom: 18px; }
+.tester input[type=text] { flex: 1; min-width: 240px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; outline: none; }
+.tester input[type=range] { accent-color: var(--glow); }
+.tester .out { color: #fff; line-height: 1.25; overflow-wrap: anywhere; min-height: 90px; transition: font-size .3s var(--ease), font-weight .3s; }
+.hier { display: grid; grid-template-columns: 170px 1fr 260px; align-items: baseline; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.hier .l { color: var(--glow); } .hier .r { font-size: 11px; color: var(--fg2); text-align: right; }
+
+/* ---------- motion spec ---------- */
+.curve { height: 170px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.curve .track { height: 2px; background: var(--line); position: relative; }
+.curve .track i { position: absolute; top: -6px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 14px var(--glow); }
+.curve.c1 .track i { animation: mv 2.2s var(--ease) infinite alternate; }
+.curve.c2 .track i { animation: mv 2.2s cubic-bezier(.65,0,.35,1) infinite alternate; }
+.curve.c3 .track i { animation: mv 2.2s cubic-bezier(.34,1.56,.64,1) infinite alternate; }
+.curve.c4 .track i { animation: mv 2.2s linear infinite alternate; }
+@keyframes mv { to { left: calc(100% - 14px); } }
+
+/* ---------- badges ---------- */
+.badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 20px; align-items: start; justify-items: center; }
+.bcol { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.bcol h4 { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: .04em; }
+.bcol .cap { text-align: center; margin-top: 0; }
+.tilt { perspective: 900px; }
+.tilt > .badge { transition: transform .5s var(--ease), box-shadow .5s; transform-style: preserve-3d; }
+.badge { position: relative; overflow: hidden; flex-shrink: 0; box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 6px 16px rgba(0,0,0,.4); }
+.badge > * { position: absolute; }
+.badge .glare { inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255,255,255,.28), transparent 45%); mix-blend-mode: overlay; opacity: 0; transition: opacity .4s; }
+.tilt:hover .glare { opacity: 1; }
+.sweep { inset: 0; z-index: 8; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.16) 48%, rgb(var(--glow-rgb) / .14) 52%, transparent 65%); background-size: 250% 100%; animation: sweep 5.5s var(--ease) infinite; }
+@keyframes sweep { 0% { background-position: 130% 0; } 60%,100% { background-position: -130% 0; } }
+.lanyard { height: 60px; border-radius: 6px; position: relative; overflow: hidden; background: var(--bg1); display: flex; align-items: center; gap: 46px; padding: 0 30px; white-space: nowrap; }
+.lanyard .run { display: flex; gap: 46px; align-items: center; animation: marquee 18s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.lanyard::before, .lanyard::after { content: ""; position: absolute; left: 0; right: 0; border-top: 1.6px dashed var(--glow); opacity: .85; z-index: 2; }
+.lanyard::before { top: 8px; } .lanyard::after { bottom: 8px; }
+.lanyard .lg-h { width: 116px; }
+.lanyard .lab { color: var(--mint); }
+
+/* ---------- stationery ---------- */
+.desk { padding: 46px; border-radius: 18px; background: linear-gradient(160deg, #DCE2E3, #C5CDCF); display: flex; flex-wrap: wrap; gap: 34px; justify-content: center; align-items: center; }
+.bcard { width: 360px; height: 216px; border-radius: 10px; position: relative; overflow: hidden; box-shadow: 0 22px 44px rgba(16,19,20,.25); flex-shrink: 0; transition: transform .6s var(--ease); }
+.bcard:hover { transform: translateY(-8px) rotate(-1deg); }
+.bcard > * { position: absolute; }
+.paper { background: #F6F7F4; color: #101314; }
+.a4 { width: 400px; height: 566px; position: relative; overflow: hidden; background: #F7F8F5; box-shadow: 0 26px 50px rgba(16,19,20,.22); color: #101314; }
+.a4 > * { position: absolute; }
+.bar { height: 6px; border-radius: 3px; background: #DADFDF; margin-bottom: 9px; }
+
+/* ---------- digital ---------- */
+.browser { border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 80px rgba(0,0,0,.5); background: var(--bg0); }
+.browser .chrome { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--bg1); border-bottom: 1px solid var(--line); }
+.browser .chrome i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.12); }
+.browser .chrome span { margin-left: 18px; font-size: 11px; color: var(--fg2); background: var(--bg0); padding: 4px 14px; border-radius: 6px; }
+.hero { position: relative; height: 620px; overflow: hidden; }
+.hero > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+.navbar { display: flex; align-items: center; justify-content: space-between; padding: 22px 40px; }
+.navbar .lg-h { width: 130px; }
+.navbar ul { list-style: none; display: flex; gap: 34px; font-size: 14px; color: rgba(225,242,245,.86); }
+.navbar li { position: relative; padding-bottom: 6px; cursor: pointer; }
+.navbar li::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--glow); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
+.navbar li:hover::after, .navbar li.on::after { transform: scaleX(1); }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; font-size: 14px; letter-spacing: .04em; cursor: pointer; transition: transform .4s var(--ease), box-shadow .4s; position: relative; overflow: hidden; }
+.btn:hover { transform: translateY(-2px); }
+.btn.pri { background: var(--glow); color: #031015; font-weight: 600; box-shadow: 0 0 0 0 rgb(var(--glow-rgb) / .5); animation: ring 2.6s infinite; }
+@keyframes ring { 70% { box-shadow: 0 0 0 14px rgb(var(--glow-rgb) / 0); } 100% { box-shadow: 0 0 0 0 rgb(var(--glow-rgb) / 0); } }
+.btn.ghost { border: 1px solid rgba(255,255,255,.35); color: #fff; backdrop-filter: blur(8px); background: rgba(255,255,255,.05); }
+.btn.sm { padding: 8px 16px; font-size: 13px; }
+.herotext { padding: 64px 40px 0; max-width: 660px; }
+.herotext .eyebrow { color: var(--mint); margin-bottom: 20px; }
+.herotext h1 { font-weight: 600; font-size: 64px; line-height: 1.12; color: #fff; letter-spacing: .03em; }
+.herotext p { margin: 22px 0 30px; font-size: 16px; line-height: 1.9; color: rgba(222,240,243,.84); max-width: 520px; font-weight: 300; }
+.themes { position: absolute !important; left: 40px; right: 40px; bottom: 26px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(255,255,255,.18); }
+.themes div { padding: 14px 18px 0 0; font-size: 11px; color: rgba(214,236,240,.62); letter-spacing: .12em; position: relative; }
+.themes div b { display: block; margin-top: 5px; font-weight: 500; font-size: 15px; color: #fff; letter-spacing: .02em; }
+.themes div::before { content: ""; position: absolute; top: -1px; left: 0; height: 2px; width: 0; background: var(--glow); }
+.themes div.on::before { animation: prog 4s linear forwards; }
+@keyframes prog { to { width: 80%; } }
+.mega { display: grid; grid-template-columns: 240px 1fr; min-height: 320px; background: rgb(var(--bg0-rgb) / .96); }
+.mega .left { padding: 26px 0; border-right: 1px solid var(--line); }
+.mega .left div { padding: 14px 28px; font-size: 16px; color: var(--fg2); display: flex; justify-content: space-between; border-left: 2px solid transparent; cursor: pointer; transition: .3s var(--ease); }
+.mega .left div small { font-size: 10px; color: var(--plume); letter-spacing: .14em; }
+.mega .left div.on { color: #fff; border-left-color: var(--glow); background: linear-gradient(90deg, rgb(var(--glow-rgb) / .12), transparent); }
+.mega .right { padding: 26px 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-content: start; }
+.task { padding: 20px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.025); transition: .4s var(--ease); animation: fadeup .6s var(--ease) both; }
+.task:hover { border-color: rgb(var(--glow-rgb) / .5); transform: translateY(-4px); }
+@keyframes fadeup { from { opacity: 0; transform: translateY(14px); } }
+.task .k { font-size: 10px; letter-spacing: .16em; color: var(--glow); }
+.task h5 { font-weight: 600; font-size: 16px; color: #fff; margin: 10px 0 8px; }
+.task p { font-size: 13px; line-height: 1.7; color: var(--fg2); }
+.task .go { margin-top: 14px; font-size: 13px; color: var(--glow); }
+.wb { position: relative; overflow: hidden; border-radius: 18px; min-height: 480px; padding: 26px; }
+.wb > *:not(.tex) { position: relative; z-index: 2; }
+.glass { border-radius: 16px; background: rgb(var(--bg0-rgb) / .58); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 20px 40px rgba(0,0,0,.35); backdrop-filter: blur(18px); }
+.island { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 9px; border-radius: 999px; background: #000; border: 1px solid rgba(255,255,255,.14); font-size: 13px; color: #E3F3F5; transition: width .6s var(--ease); }
+.island .dot { width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(var(--glow) var(--p, 62%), rgba(255,255,255,.12) 0); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+.step { padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); transition: .5s var(--ease); }
+.step .s { font-size: 10px; letter-spacing: .14em; }
+.step b { display: block; font-size: 15px; color: #fff; margin: 8px 0 4px; font-weight: 600; }
+.step small { font-size: 12px; color: var(--fg2); }
+.step.done .s { color: var(--mint); } .step.run { border-color: rgb(var(--glow-rgb) / .6); background: rgb(var(--glow-rgb) / .08); } .step.run .s { color: var(--glow); } .step.wait .s { color: var(--silver); }
+.prog { height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 10px; }
+.prog i { display: block; height: 100%; width: var(--p, 62%); background: linear-gradient(90deg, var(--accent), var(--glow)); transition: width .4s; }
+.typing::after { content: "▍"; color: var(--glow); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.phone { width: 290px; height: 600px; border-radius: 46px; border: 3px solid #EEF6F7; padding: 9px; background: #000; box-shadow: 0 40px 70px rgba(0,0,0,.55); flex-shrink: 0; }
+.phone .scr { position: relative; width: 100%; height: 100%; border-radius: 38px; overflow: hidden; }
+.phone .scr > *:not(.live) { position: relative; z-index: 2; }
+.phone .di { width: 96px; height: 28px; border-radius: 14px; background: #000; margin: 12px auto 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; transition: width .6s var(--ease); }
+.phone .di.wide { width: 200px; justify-content: space-between; padding: 0 12px; font-size: 10px; color: #fff; }
+
+/* ---------- extension ---------- */
+.slide { aspect-ratio: 16/9; position: relative; overflow: hidden; border-radius: 12px; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+.slide > * { position: absolute; }
+.poster { width: 360px; height: 540px; position: relative; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.5); border-radius: 6px; }
+.poster > * { position: absolute; }
+.wall { height: 380px; position: relative; overflow: hidden; border-radius: 16px; }
+.wall > *:not(.tex) { position: absolute; }
+.icon { width: 120px; height: 120px; border-radius: 28px; position: relative; overflow: hidden; box-shadow: 0 16px 30px rgba(0,0,0,.4); }
+.icon > *:not(.tex):not(.live) { position: absolute; }
+
+/* ---------- s10: digital & social VI ---------- */
+.av-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.av-card { padding: 24px 16px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.av { width: 92px; height: 92px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 14px 28px rgba(0,0,0,.45); }
+.av > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+.av.circle { border-radius: 50%; }
+.av.squircle { border-radius: 24px; }
+.av.square { border-radius: 10px; }
+.av-ring { width: 98px; height: 98px; border-radius: 50%; padding: 3px; position: relative; background: conic-gradient(from 0deg, var(--glow), var(--accent), var(--glow2), var(--glow)); box-shadow: 0 0 24px rgb(var(--glow-rgb) / .35); display: flex; align-items: center; justify-content: center; }
+.av-ring .in { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 34%, var(--sea), var(--bg0) 78%); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.av-ring .pill { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: var(--bg0); border: 1px solid var(--glow); color: var(--glow); font-size: 8px; letter-spacing: .16em; padding: 2px 7px; border-radius: 999px; white-space: nowrap; z-index: 4; }
+
+.social-profile { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--bg1); }
+.social-banner { position: relative; aspect-ratio: 3 / 1; min-height: 240px; overflow: hidden; background: var(--bg0); }
+.social-banner > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+.social-meta { padding: 0 32px 26px; position: relative; }
+.social-av-wrap { width: 92px; height: 92px; border-radius: 50%; margin-top: -46px; padding: 4px; background: var(--bg1); position: relative; z-index: 5; }
+.social-av-wrap .av { width: 100%; height: 100%; box-shadow: 0 0 0 1.5px rgb(var(--glow-rgb) / .65); }
+.verified { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--glow); color: #031015; font-size: 10px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+
+.wx-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; align-items: start; }
+.wx-hero { position: relative; aspect-ratio: 2.35 / 1; border-radius: 12px; overflow: hidden; background: var(--bg0); border: 1px solid var(--line); }
+.wx-hero > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+.xhs-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.xhs-card { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--bg0); }
+.xhs-card > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+
+/* Visual Frames */
+.vf-box { position: relative; height: 270px; border-radius: 14px; overflow: hidden; background: var(--bg0); display: flex; align-items: center; justify-content: center; }
+.vf-chip { position: relative; width: 84%; height: 76%; border: 1px solid rgb(var(--glow-rgb) / .38); background: rgb(var(--bg0-rgb) / .55); backdrop-filter: blur(8px); padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.vf-chip i.cr { position: absolute; width: 14px; height: 14px; border: 2px solid var(--glow); }
+.vf-chip i.tl { left: -2px; top: -2px; border-right: 0; border-bottom: 0; }
+.vf-chip i.tr { right: -2px; top: -2px; border-left: 0; border-bottom: 0; }
+.vf-chip i.bl { left: -2px; bottom: -2px; border-right: 0; border-top: 0; }
+.vf-chip i.br { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 10px var(--glow); display: inline-block; animation: twinkle 1.6s infinite; }
+
+.vf-aurora-wrap { position: relative; width: 84%; height: 76%; border-radius: 14px; padding: 1.5px; overflow: hidden; display: flex; }
+.vf-aurora-wrap::before { content: ""; position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 55%, var(--glow) 70%, var(--glow2) 85%, transparent 100%); animation: spinBorder 4.5s linear infinite; }
+@keyframes spinBorder { to { transform: rotate(360deg); } }
+.vf-aurora-in { position: relative; z-index: 2; flex: 1; border-radius: 12.5px; background: rgb(var(--bg0-rgb) / .92); padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+
+.vf-editorial { width: 82%; height: 80%; background: #F4F5F2; padding: 10px 10px 12px; border-radius: 6px; box-shadow: 0 18px 36px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 10px; color: #101314; }
+.vf-editorial .media { flex: 1; position: relative; overflow: hidden; border-radius: 3px; background: var(--bg0); }
+
+.vf-meet { position: relative; width: 90%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); background: var(--bg0); box-shadow: 0 18px 36px rgba(0,0,0,.45); }
+.vf-meet > *:not(.tex) { position: relative; z-index: 2; }
+
+/* Web OG & UI Kit */
+.og-card { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg1); }
+.og-img { position: relative; aspect-ratio: 1.91 / 1; overflow: hidden; background: var(--bg0); }
+.og-img > *:not(.live):not(.tex) { position: relative; z-index: 2; }
+.ui-kit { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kpi { padding: 16px; border-radius: 12px; background: rgba(255,255,255,.025); border: 1px solid var(--line); position: relative; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; background: var(--glow); border-radius: 2px; }
+.kpi .v { font-size: 28px; font-weight: 600; color: #fff; margin: 6px 0 2px; }
+.prompt-box { padding: 14px 16px; border-radius: 12px; background: rgb(var(--bg0-rgb) / .75); border: 1px solid rgb(var(--glow-rgb) / .35); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+
+footer { padding: 60px 64px 90px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-end; font-size: 11px; color: var(--fg2); letter-spacing: .1em; line-height: 1.8; }
+footer .lg-h { width: 170px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<!-- ======= Control dock ======= -->
+<div class="dock">
+  <div class="grp"><span>色彩</span><div class="grp" id="themeChips"></div></div>
+  <div class="grp"><span>自定义色相</span><input type="range" id="hue" min="0" max="360" value="188" /></div>
+  <div class="grp"><span>字体</span><select id="fontSel"></select></div>
+  <button class="tog on" id="anBtn" title="FANGZHOU 中 AN 斜块的颜色">斜块 主题色</button>
+  <button class="tog on" id="motionBtn">动效 开</button>
+</div>
+
+<aside class="side">
+  <i class="logo lg-h lg-hl"></i>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)">
+    <a href="index.html" style="justify-content:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:11px;color:#fff;background:rgb(var(--glow-rgb)/.12)">12屏演示</a>
+    <a href="assets.html" style="justify-content:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:11px;color:var(--mint)">资产下载</a>
+  </div>
+  <ol id="toc">
+    <li><a href="#s1"><span>01</span>标志与变体</a></li>
+    <li><a href="#s2"><span>02</span>色彩系统</a></li>
+    <li><a href="#s3"><span>03</span>统一字体</a></li>
+    <li><a href="#s4"><span>04</span>动态规范</a></li>
+    <li><a href="#s5"><span>05</span>辅助图形</a></li>
+    <li><a href="#s6"><span>06</span>员工工牌</a></li>
+    <li><a href="#s7"><span>07</span>办公事务</a></li>
+    <li><a href="#s8"><span>08</span>官网与工作台</a></li>
+    <li><a href="#s9"><span>09</span>品牌延展</a></li>
+    <li><a href="#s10"><span>10</span>社交与互联网</a></li>
+  </ol>
+  <div class="foot">FANGZHOU<br>DYNAMIC VI SYSTEM 4.0<br><span id="footTheme">深海青</span> · <span id="footFont">苹方</span></div>
+</aside>
+
+<main>
+<!-- ======= COVER ======= -->
+<section class="cover" id="s0">
+  <canvas class="live" data-live="silk"></canvas>
+  <div class="traces" style="opacity:.5"></div>
+  <div class="chip-scene" id="coverChip"></div>
+  <div class="inner">
+    <i class="logo lg-h lg-hl"></i>
+    <div class="eyebrow lab">Wireframe Visual Identity · 5.0</div>
+    <h1><span class="w" style="animation-delay:.1s">方舟智创</span><br><span class="w" style="animation-delay:.3s">动态视觉</span><span class="w" style="animation-delay:.45s">系统</span> <em class="w" id="coverTheme" style="animation-delay:.6s">深海青</em></h1>
+    <p>八个线框模块，一块透光芯片。以「V1 · 线框主标」为核心几何母题，构建覆盖 3D 芯片、工牌、官网、AI 工作台与社交网络的统一动态视觉系统。</p>
+  </div>
+  <div class="vert lab">FANGZHOU · AI APPLICATIONS · 2026</div>
+  <div class="scroll"><i></i>SCROLL</div>
+</section>
+
+<!-- ======= 01 LOGO ======= -->
+<section id="s1">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">01 · Wireframe Logo System</div><h2>线框主标与动态变体</h2></div>
+      <p>全套升级为「V1 · 线框主标」：8 模块圆角发光线框与 FANGZHOU「AN」斜块随主题色实时联动，在保持原标像素坐标与间隙的前提下，派生出暗玻透光 3D 芯片标、激光绘制组合标与全媒介功能变体。</p>
+    </div>
+
+    <div class="tile rv" style="height:560px">
+      <div class="traces"></div>
+      <div class="chip-scene" id="mainChip" style="position:absolute;inset:0"></div>
+      <div style="position:absolute;left:28px;top:24px;z-index:5">
+        <div class="lab" style="color:var(--glow)">V0 · 3D Wireframe Chip</div>
+        <div style="font-size:26px;font-weight:600;color:#fff;margin-top:8px">3D 透光线框芯片标</div>
+        <div class="cap" style="max-width:300px">8 个暗玻透光模块配发光青色线框棱边，按原标坐标立于网格芯片基板之上。拖动可旋转；点击「垂直立起标志」时，整体垂直翻转 90° 矗立于基板上方，正反双面通透发光并在基板投下柔和光影。</div>
+      </div>
+      <div style="position:absolute;right:24px;bottom:22px;z-index:5;display:flex;gap:8px">
+        <button class="tog on" id="chipSpin" style="white-space:nowrap">自动旋转</button>
+        <button class="tog" id="chipExplode" style="white-space:nowrap">垂直立起标志</button>
+      </div>
+      <div class="lab" style="position:absolute;left:28px;bottom:24px;z-index:5;color:var(--fg2)">Drag to rotate ↻</div>
+    </div>
+
+    <h3 class="sub lab">Motion Lockup · 激光描边动态组合标</h3>
+    <div class="tile rv motion-lock" id="motionLock"></div>
+    <div class="cap"><b>线框描边绘制 → 锁合成形 → 字标展开</b>6 秒循环，用于视频片头、加载页与屏保。字标部分严格保持原标字形，不重绘。</div>
+
+    <h3 class="sub lab">Variants · 功能变体</h3>
+    <div class="g4 rv" id="variants"></div>
+
+    <h3 class="sub lab">Master Logo Accent · 线框主标与 AN 斜块联动</h3>
+    <div class="rv" id="anRow" style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px"></div>
+    <div class="cap"><b>规则</b>8 模块圆角发光线框与 FANGZHOU「AN」斜块共同跟随主题色变化：深底版使用冰青→高光→薄荷雾微发光渐变；浅底印刷版使用深海→主色→海青光学加粗线框，保证清晰锐利。右上角「斜块」按钮可切回原蓝紫对比。</div>
+
+    <h3 class="sub lab">Master Lockups · 线框主标标准组合</h3>
+    <div class="g3 rv">
+      <div><div class="tile center" style="height:200px"><i class="logo lg-h lg-hl" style="width:64%"></i></div><div class="cap"><b>横版 · 浅色发光</b>10_线框_横版浅色.png · 深底专用</div></div>
+      <div><div class="tile center" style="height:200px;background:#F4F5F2"><i class="logo lg-h lg-hd" style="width:64%"></i></div><div class="cap"><b>横版 · 深色印刷</b>2_线框_横版深色.png · 白底光学加粗</div></div>
+      <div><div class="tile center" style="height:200px;background:var(--accent);--an:linear-gradient(110deg,#FFFFFF,var(--mint))"><i class="logo lg-s lg-sl" style="width:34%"></i></div><div class="cap"><b>竖版 · 浅色反白</b>9_线框_竖版浅色.png · 主色底改用白雾线框</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= 02 COLOR ======= -->
+<section id="s2">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">02 · Color</div><h2>色彩系统 · 实时切换</h2></div>
+      <p>右上角色彩切换会同时改变本页所有物料：纹理、3D 芯片、工牌、官网与工作台。五套预设覆盖品牌主推、科技冷调、芯片青绿与发布会极光；也可拖动色相生成自定义方案。</p>
+    </div>
+    <div class="picker rv">
+      <span class="lab" style="color:var(--glow)">Presets</span><div class="grp" id="themeChips2" style="display:flex;gap:10px"></div>
+      <span style="width:1px;height:26px;background:var(--line)"></span>
+      <span class="lab" style="color:var(--glow)">Custom Hue</span>
+      <div><input type="range" id="hue2" min="0" max="360" value="188" /><div class="hue"></div></div>
+      <span id="themeName" style="font-size:20px;font-weight:600;color:#fff"></span>
+    </div>
+    <h3 class="sub lab">Primary · 主色</h3>
+    <div class="g3 rv" id="primary"></div>
+    <h3 class="sub lab">Secondary · 辅助色</h3>
+    <div class="rv" id="secondary" style="display:grid;grid-template-columns:repeat(6,1fr);gap:16px"></div>
+    <h3 class="sub lab">Proportion · 面积比例</h3>
+    <div class="ratio rv" id="ratio"></div>
+    <div class="cap">高光色只用于主按钮、当前状态、进度线、STAFF 小方块等「点」，面积不超过 3%。</div>
+    <h3 class="sub lab">Gradients · 流动渐变</h3>
+    <div class="g3 rv" id="grads"></div>
+  </div>
+</section>
+
+<!-- ======= 03 TYPE ======= -->
+<section id="s3">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">03 · Typography</div><h2>统一字体</h2></div>
+      <p>全系统只用一套字体家族：中文、英文、数字、标签全部来自同一字体，只用字重和字距区分层级。右上角切换字体后，整页所有物料同步替换。</p>
+    </div>
+    <div class="tile spec rv">
+      <div>
+        <div class="lab" style="color:var(--glow)" id="fontLabel">Current Family</div>
+        <div class="giant">方舟 Aa</div>
+      </div>
+      <div>
+        <div style="font-size:15px;line-height:1.9;color:var(--fg2)" id="fontDesc"></div>
+        <div style="font-size:15px;line-height:1.9;color:#fff;margin-top:16px">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br><span class="num">0123456789 · FZ / 001 · #3B858D</span></div>
+      </div>
+    </div>
+    <div class="weights rv">
+      <div style="font-weight:100">方舟<small>100 Thin</small></div>
+      <div style="font-weight:200">方舟<small>200 Ultralight</small></div>
+      <div style="font-weight:300">方舟<small>300 Light</small></div>
+      <div style="font-weight:400">方舟<small>400 Regular</small></div>
+      <div style="font-weight:500">方舟<small>500 Medium</small></div>
+      <div style="font-weight:600">方舟<small>600 Semibold</small></div>
+    </div>
+    <h3 class="sub lab">Live Tester · 实时试字</h3>
+    <div class="tile tester rv">
+      <div class="ctl">
+        <input type="text" id="tIn" value="让 AI 进入实际工作 · Bring AI into real work" />
+        <label>字号 <input type="range" id="tSize" min="16" max="120" value="56" /> <span class="num" id="tSizeV">56</span>px</label>
+        <label>字重 <input type="range" id="tW" min="100" max="600" step="100" value="600" /> <span class="num" id="tWV">600</span></label>
+        <label>字距 <input type="range" id="tLs" min="-2" max="20" value="2" /> <span class="num" id="tLsV">0.02</span>em</label>
+      </div>
+      <div class="out" id="tOut"></div>
+    </div>
+    <h3 class="sub lab">Hierarchy · 层级（同一字体）</h3>
+    <div class="hier rv"><span class="l lab">H1 · 主标题</span><span style="font-size:48px;font-weight:600;color:#fff">让 AI 进入实际工作</span><span class="r">600 · 48–84px · 字距 +0.03em</span></div>
+    <div class="hier rv"><span class="l lab">L1 · 姓名</span><span style="font-size:38px;font-weight:600;color:#fff;letter-spacing:.06em">林予</span><span class="r">600 · 38pt · 字距 +0.06em</span></div>
+    <div class="hier rv"><span class="l lab">L2 · 岗位 / 正文</span><span style="font-size:18px;font-weight:300;color:#D5E6EA;letter-spacing:.14em">产品设计 · Product Design</span><span class="r">300 · 11–16pt · 字距 +0.14em</span></div>
+    <div class="hier rv"><span class="l lab">L3 · 编号 / 标签</span><span class="lab num" style="font-size:14px;color:var(--mint)">FZ / 001 · Personnel Access</span><span class="r">500 · 7–11pt · 大写 · 字距 +0.2em · 等宽数字</span></div>
+  </div>
+</section>
+
+<!-- ======= 04 MOTION ======= -->
+<section id="s4">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">04 · Motion</div><h2>动态规范</h2></div>
+      <p>方舟的动效原则：像数据一样流动，像芯片一样精确。所有动效收敛到四条曲线与三档时长，状态变化必须同时有文字说明。</p>
+    </div>
+    <div class="g4 rv">
+      <div class="tile curve c1"><div class="lab" style="color:var(--glow)">Glide · 主曲线</div><div class="track"><i></i></div><div class="cap" style="margin:0">cubic-bezier(.22,1,.36,1)<br>进入、展开、卡片悬停</div></div>
+      <div class="tile curve c2"><div class="lab" style="color:var(--glow)">Shift · 切换</div><div class="track"><i></i></div><div class="cap" style="margin:0">cubic-bezier(.65,0,.35,1)<br>页面切换、主题变色</div></div>
+      <div class="tile curve c3"><div class="lab" style="color:var(--glow)">Snap · 组装</div><div class="track"><i></i></div><div class="cap" style="margin:0">cubic-bezier(.34,1.56,.64,1)<br>模块落位、按钮反馈</div></div>
+      <div class="tile curve c4"><div class="lab" style="color:var(--glow)">Flow · 流动</div><div class="track"><i></i></div><div class="cap" style="margin:0">linear<br>丝流纹理、走线、进度</div></div>
+    </div>
+    <div class="g3 rv" style="margin-top:22px">
+      <div class="tile center" style="height:180px;flex-direction:column;gap:14px"><span class="btn pri">查看解决方案 →</span><div class="cap" style="margin:0"><b>按钮</b>呼吸光环 2.6s · 悬停上浮 2px</div></div>
+      <div class="tile center" style="height:180px;flex-direction:column;gap:14px"><span class="island" id="island2"><span class="dot"></span><span id="island2t">进行中 · 生成提纲 62%</span></span><div class="cap" style="margin:0"><b>状态岛</b>进度环实时变化 · 文字同步</div></div>
+      <div class="tile center" style="height:180px;flex-direction:column;gap:14px"><div id="loaderMini" style="width:90px"></div><div class="cap" style="margin:0"><b>加载</b>模块逐个点亮 · 2.8s</div></div>
+    </div>
+    <div class="g3 rv" style="margin-top:22px">
+      <div class="tile" style="padding:20px"><div class="lab" style="color:var(--glow)">Fast · 160ms</div><div class="cap">悬停、按下、开关</div></div>
+      <div class="tile" style="padding:20px"><div class="lab" style="color:var(--glow)">Base · 400–600ms</div><div class="cap">卡片展开、导航、主题切换</div></div>
+      <div class="tile" style="padding:20px"><div class="lab" style="color:var(--glow)">Story · 1.1–6s</div><div class="cap">标志组装、首屏流光、片头</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= 05 GRAPHICS ======= -->
+<section id="s5">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">05 · Graphic Elements</div><h2>辅助图形</h2></div>
+      <p>丝流为实时 GPU 渲染的流动光线；线格（8 模块呼吸线框矩阵）与深潮为程序化纹理，随主题重新生成；芯片走线取自 3D 芯片标背景，用于界面与空间。</p>
+    </div>
+    <div class="g4 rv">
+      <div><div class="tile" style="height:330px"><canvas class="live" data-live="silk"></canvas></div><div class="cap"><b>G1 丝流</b>实时流动 · 首屏 / 工牌 / 手机</div></div>
+      <div><div class="tile" style="height:330px"><div class="tex" data-tex="wiregrid" data-fade="none"></div><div class="sweep" style="position:absolute"></div></div><div class="cap"><b>G2 线格</b>8 模块线框矩阵 · 蓝图工牌 / 产品</div></div>
+      <div><div class="tile" style="height:330px"><div class="tex" data-tex="velvet"></div></div><div class="cap"><b>G3 深潮</b>丝绒褶皱 · 提案 / 形象墙</div></div>
+      <div><div class="tile" style="height:330px;background:var(--bg0)"><div class="traces" style="mask-image:none"></div><div class="center" style="position:absolute;inset:0"><svg viewBox="0 0 304 220" width="60%" id="traceEmb"></svg></div></div><div class="cap"><b>G4 芯片走线</b>45° 细线漂移 · 界面底纹</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= 06 BADGES ======= -->
+<section id="s6">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">06 · Staff Badge</div><h2>员工工牌</h2></div>
+      <p>54 × 86 mm。鼠标移到工牌上可看到金属反光随角度变化。新增 D4 芯片工牌，直接使用 3D 芯片标。所有工牌文字统一为同一字体。</p>
+    </div>
+    <div class="badges rv" id="badges"></div>
+    <h3 class="sub lab">Lanyard · 挂绳 20mm</h3>
+    <div class="lanyard rv"><div class="run" id="lanyardRun"></div></div>
+  </div>
+</section>
+
+<!-- ======= 07 STATIONERY ======= -->
+<section id="s7">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">07 · Stationery</div><h2>办公事务</h2></div>
+      <p>名片 90 × 54 mm、A4 信纸。纸面以暖白为底，纹理只占条带或正面，保证打印与书写的阅读性。</p>
+    </div>
+    <div class="desk rv">
+      <div class="bcard">
+        <canvas class="live" data-live="silk"></canvas>
+        <div style="inset:3px;border:1px solid rgba(240,250,252,.6);border-radius:8px"></div>
+        <i class="logo lg-h lg-hl" style="left:22px;top:22px;width:118px"></i>
+        <div style="left:22px;bottom:58px;font-size:28px;font-weight:600;color:#fff;letter-spacing:.06em">林予</div>
+        <div style="left:22px;bottom:38px;font-size:11px;color:rgba(214,244,247,.9);letter-spacing:.14em;font-weight:300">产品设计 · Product Design</div>
+        <div class="num" style="left:22px;bottom:18px;font-size:9px;color:rgba(214,244,247,.75);letter-spacing:.06em">+86 138 0000 0001 · linyu@fangzhou.ai</div>
+        <div class="lab num" style="right:22px;top:26px;font-size:8px;color:rgba(214,244,247,.85)">FZ / 001</div>
+      </div>
+      <div class="bcard paper">
+        <i class="logo lg-h lg-hd" style="left:50%;top:44%;width:170px;transform:translate(-50%,-50%)"></i>
+        <div style="left:22px;right:22px;bottom:28px;height:1px;background:rgba(16,19,20,.14)"></div>
+        <div class="lab" style="left:22px;bottom:12px;font-size:8px;color:#5C676D">fangzhou.ai</div>
+        <div style="right:22px;bottom:12px;display:flex;gap:4px" class="pillrow"></div>
+      </div>
+      <div class="bcard" style="background:var(--bg0)">
+        <div class="traces" style="mask-image:none;opacity:.7"></div>
+        <div class="chip-scene" data-chip="card" style="left:150px;top:-10px;width:230px;height:230px"></div>
+        <i class="logo lg-h lg-hl" style="left:22px;top:22px;width:104px"></i>
+        <div style="left:22px;bottom:44px;font-size:24px;font-weight:600;color:#fff;letter-spacing:.06em">林予</div>
+        <div style="left:22px;bottom:24px;font-size:10px;color:var(--mint);letter-spacing:.14em;font-weight:300">产品设计</div>
+      </div>
+    </div>
+    <div class="cap">左：丝流正面（实时流光）· 中：通用背面 · 右：芯片版</div>
+    <div class="desk rv" style="margin-top:26px;align-items:flex-start">
+      <div class="a4">
+        <i class="logo lg-h lg-hd" style="left:34px;top:34px;width:116px"></i>
+        <div class="lab num" style="right:34px;top:40px;font-size:8px;color:#5C676D;text-align:right;line-height:1.8">Fangzhou AI<br>2026.11.25</div>
+        <div style="left:34px;top:104px;font-size:16px;font-weight:600;letter-spacing:.04em">关于 AI 应用方案合作的函</div>
+        <div style="left:34px;top:130px;width:28px;height:2px;background:var(--accent)"></div>
+        <div style="left:34px;right:34px;top:152px"><div class="bar" style="width:92%"></div><div class="bar"></div><div class="bar" style="width:86%"></div><div class="bar" style="width:95%"></div><div class="bar" style="width:60%;margin-bottom:22px"></div><div class="bar" style="width:90%"></div><div class="bar"></div><div class="bar" style="width:78%"></div><div class="bar" style="width:40%;margin-bottom:22px"></div><div class="bar" style="width:88%"></div><div class="bar" style="width:70%"></div></div>
+        <div style="left:0;right:0;bottom:0;height:42px;overflow:hidden"><canvas class="live" data-live="silk"></canvas></div>
+        <div class="lab" style="left:34px;bottom:15px;font-size:7px;color:rgba(230,248,250,.92);z-index:2">方舟智创 · fangzhou.ai · hello@fangzhou.ai</div>
+      </div>
+      <div class="tile" style="width:430px;padding:22px 24px;background:#fff;display:flex;gap:18px;align-items:center;color:#101314;border:0">
+        <svg viewBox="0 0 304 220" width="46" class="embDark"></svg>
+        <div style="border-left:2px solid var(--accent);padding-left:16px">
+          <div style="font-size:20px;font-weight:600">林予</div>
+          <div style="font-size:11px;color:#4A5459;letter-spacing:.1em;margin:3px 0 6px;font-weight:300">产品设计 · 方舟智创</div>
+          <div class="num" style="font-size:10px;color:#5C676D">linyu@fangzhou.ai · fangzhou.ai</div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">A4 信纸 · 邮件签名</div>
+  </div>
+</section>
+
+<!-- ======= 08 DIGITAL ======= -->
+<section id="s8">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">08 · Digital</div><h2>官网与 AI 工作台</h2></div>
+      <p>首屏背景为实时流光；主题索引的进度线会自动轮播；展开导航可点击切换品牌 / 企业 / 政务；工作台任务会自动推进并同步状态岛。</p>
+    </div>
+    <div class="browser rv">
+      <div class="chrome"><i></i><i></i><i></i><span>fangzhou.ai</span></div>
+      <div class="hero">
+        <canvas class="live" data-live="silk"></canvas>
+        <div class="navbar"><i class="logo lg-h lg-hl"></i><ul><li class="on">解决方案</li><li>产品</li><li>客户案例</li><li>关于方舟</li></ul><span class="btn ghost sm">预约演示</span></div>
+        <div class="herotext">
+          <div class="eyebrow lab">AI Applications · Brand / Enterprise / Gov</div>
+          <h1>让 AI 进入<br>实际工作</h1>
+          <p>方舟智创为品牌、企业与政府提供可落地的 AI 应用方案——从一份简报，到一套可以人工复核的工作流。</p>
+          <span class="btn pri">查看解决方案 →</span>&nbsp;&nbsp;<span class="btn ghost">了解方舟</span>
+        </div>
+        <div class="themes" id="heroThemes">
+          <div class="on">01<b>品牌内容生成</b></div><div>02<b>企业知识助手</b></div><div>03<b>政务服务流程</b></div><div>04<b>AI 工作台</b></div>
+        </div>
+      </div>
+    </div>
+    <h3 class="sub lab">Mega Menu · 展开导航（可点击）</h3>
+    <div class="browser rv"><div class="mega"><div class="left" id="megaLeft"></div><div class="right" id="megaRight"></div></div></div>
+    <h3 class="sub lab">Workbench & Mobile · 工作台与移动端</h3>
+    <div class="rv" style="display:grid;grid-template-columns:1fr 310px;gap:26px;align-items:center">
+      <div class="wb">
+        <div class="tex" data-tex="wiregrid" data-fade="none"></div>
+        <div style="position:absolute;inset:0;background:rgb(var(--bg0-rgb) / .55);z-index:1"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px">
+          <i class="logo lg-h lg-hl" style="width:118px"></i>
+          <span class="island" id="island"><span class="dot"></span><span id="islandT">进行中 · 生成提纲 62%</span></span>
+        </div>
+        <div class="glass" style="padding:24px 26px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <div><div class="lab" style="color:var(--glow)">AI Workbench · Task 0427</div><div style="font-size:20px;color:#fff;margin-top:6px;font-weight:600">新品发布 · 品牌简报整理</div></div>
+            <span style="font-size:11px;color:var(--fg2)">实时更新</span>
+          </div>
+          <div class="steps" id="steps"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:12px;color:#B7CED2;line-height:1.7">
+            <div><div class="lab" style="color:var(--mint);margin-bottom:6px">输入</div>品牌简报.docx<br>竞品资料 3 份</div>
+            <div><div class="lab" style="color:var(--mint);margin-bottom:6px">结果</div><span class="typing" id="typeOut"></span></div>
+            <div><div class="lab" style="color:var(--mint);margin-bottom:6px">待处理</div><span class="btn pri sm">开始复核</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="scr">
+          <canvas class="live" data-live="silk"></canvas>
+          <div class="di" id="di"></div>
+          <div style="padding:26px 20px 0"><i class="logo lg-h lg-hl" style="width:94px"></i><div style="font-size:28px;font-weight:600;color:#fff;margin-top:28px;line-height:1.25">下午好，<br>林予</div><div style="font-size:12px;color:rgba(222,240,243,.8);margin-top:8px;font-weight:300">今天有 2 项任务等待复核</div></div>
+          <div style="position:absolute;left:14px;right:14px;bottom:18px;display:flex;flex-direction:column;gap:10px">
+            <div class="glass" style="padding:14px 16px"><div class="lab" style="font-size:9px;color:var(--glow)">● 进行中</div><div style="font-size:14px;color:#fff;margin:6px 0 2px">生成发布会提纲</div><div class="prog"><i class="pbar"></i></div></div>
+            <div class="glass" style="padding:14px 16px"><div class="lab" style="font-size:9px;color:var(--silver)">○ 待复核</div><div style="font-size:14px;color:#fff;margin-top:6px">社媒内容日历 · 12 月</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= 09 EXTENSION ======= -->
+<section id="s9">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">09 · Extension</div><h2>品牌延展</h2></div>
+      <p>提案封面、杂志式海报、前台形象墙与应用图标，延续同一套模块、纹理与字体。</p>
+    </div>
+    <div class="rv" style="display:grid;grid-template-columns:1fr 360px;gap:26px;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:26px">
+        <div>
+          <div class="slide">
+            <div class="tex" data-tex="velvet"></div>
+            <i class="logo lg-h lg-hl" style="left:5%;top:8%;width:17%"></i>
+            <div class="lab" style="right:5%;top:9%;color:var(--mint)">Proposal · 2026</div>
+            <div style="left:5%;top:32%;font-size:46px;font-weight:600;color:#fff;line-height:1.2;letter-spacing:.03em">2026 方舟智创<br>AI 应用方案</div>
+            <div style="left:5%;top:66%;font-size:15px;color:rgba(222,240,243,.82);letter-spacing:.06em;font-weight:300">面向政务服务的智能工作流建设</div>
+            <div class="chip-scene" data-chip="slide" style="right:2%;top:10%;width:40%;height:80%"></div>
+            <div class="lab" style="left:5%;bottom:7%;color:var(--fg2)">fangzhou.ai · Confidential</div>
+          </div>
+          <div class="cap"><b>提案 PPT 封面</b>16:9 · 深潮纹理 + 3D 芯片标</div>
+        </div>
+        <div>
+          <div class="wall">
+            <div class="tex" data-tex="velvet"></div>
+            <div style="left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,var(--bg1),var(--bg0));border-top:1px solid rgba(255,255,255,.08)"></div>
+            <div style="left:0;right:0;bottom:34%;height:2px;background:linear-gradient(90deg,transparent,var(--glow) 30%,var(--glow) 70%,transparent);box-shadow:0 0 24px 5px rgb(var(--glow-rgb) / .5);animation:twinkle 4s ease-in-out infinite"></div>
+            <i class="logo lg-h lg-hl" style="left:50%;top:20%;width:38%;transform:translateX(-50%);filter:drop-shadow(-3px 6px 6px rgba(0,0,0,.6))"></i>
+            <div class="lab" style="left:50%;top:51%;transform:translateX(-50%);color:var(--mint);letter-spacing:.4em;white-space:nowrap">AI Applications for Real Work</div>
+            <div style="left:50%;bottom:8%;width:46%;height:20%;transform:translateX(-50%);background:linear-gradient(180deg,#C9CED3,#9CA4AC);border-radius:4px 4px 0 0"></div>
+          </div>
+          <div class="cap"><b>前台形象墙</b>深潮丝绒墙面 + 发光线框立体标 + 呼吸灯带</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:26px;align-items:center">
+        <div>
+          <div class="poster">
+            <canvas class="live" data-live="silk"></canvas>
+            <svg viewBox="0 0 304 220" class="embLight" style="position:absolute;right:-36px;top:52%;width:240px;transform:translateY(-50%);opacity:.22;pointer-events:none;z-index:1"></svg>
+            <div style="left:22px;top:22px;font-size:40px;font-weight:200;line-height:1;color:var(--mint);letter-spacing:.04em">FANGZHOU</div>
+            <div style="left:22px;top:70px;font-size:34px;font-weight:600;color:var(--mint);letter-spacing:.06em" id="posterTheme">深海青</div>
+            <div class="lab" style="right:12px;top:80px;writing-mode:vertical-rl;color:var(--mint)">Dynamic VI · 2026</div>
+            <div style="left:22px;bottom:70px;font-size:30px;font-weight:600;color:#fff;letter-spacing:.04em">让 AI 进入实际工作</div>
+            <div style="left:22px;bottom:50px;font-size:10px;color:rgba(214,236,240,.75);letter-spacing:.1em;font-weight:300">Bring AI into real work.</div>
+            <i class="logo lg-h lg-hl" style="left:22px;bottom:18px;width:90px"></i>
+          </div>
+          <div class="cap"><b>主视觉海报</b>实时流光 · 主题名随色彩切换</div>
+        </div>
+        <div style="display:flex;gap:22px;align-items:center">
+          <div class="icon"><canvas class="live" data-live="silk"></canvas><svg viewBox="0 0 304 220" class="embLight" style="left:50%;top:50%;width:58px;transform:translate(-50%,-50%)"></svg></div>
+          <div class="icon" style="background:var(--bg0)"><div class="chip-scene" data-chip="icon" style="inset:0"></div></div>
+          <div class="icon" style="border-radius:50%;width:90px;height:90px;background:var(--accent)"><svg viewBox="0 0 304 220" class="embLight" style="left:50%;top:50%;width:46px;transform:translate(-50%,-50%)"></svg></div>
+        </div>
+        <div class="cap" style="margin-top:-12px">应用图标 · 芯片图标 · 头像</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= 10 DIGITAL & SOCIAL VI ======= -->
+<section id="s10">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="no lab">10 · Digital & Social VI</div><h2>互联网与社交生态</h2></div>
+      <p>把同一套模块、流光、字体与色彩延伸到互联网高频触点：全平台头像裁切、社交主页背景、公众号与小红书封面、4 类可复用视觉框、会议虚拟背景以及网站 OG 分享卡与页面组件。</p>
+    </div>
+
+    <h3 class="sub lab" style="margin-top:0">Avatar System · 社媒头像矩阵</h3>
+    <div class="av-grid rv">
+      <div class="tile av-card">
+        <div class="av circle"><canvas class="live" data-live="silk"></canvas><svg viewBox="0 0 304 220" class="embLight" style="width:46px"></svg></div>
+        <div><div style="font-size:14px;font-weight:600;color:#fff">官方主号 · 圆形</div><div class="cap" style="margin-top:4px">微信 / 小红书 / X / 即刻<br>实时流光底 ＋ 居中白标</div></div>
+      </div>
+      <div class="tile av-card">
+        <div class="av squircle" style="background:var(--bg0);border:1px solid rgb(var(--glow-rgb)/.4)"><div class="traces" style="mask-image:none;opacity:.6"></div><div class="chip-scene" data-chip="avatar" style="position:absolute;inset:0"></div></div>
+        <div><div style="font-size:14px;font-weight:600;color:#fff">技术 / 开源号 · 圆角</div><div class="cap" style="margin-top:4px">App / 飞书 / GitHub<br>深渊底 ＋ 3D 芯片标</div></div>
+      </div>
+      <div class="tile av-card">
+        <div class="av square" style="background:linear-gradient(135deg,var(--accent),var(--sea));border:1px solid rgba(255,255,255,.2)"><svg viewBox="0 0 304 220" class="embLight" style="width:46px"></svg><span class="lab" style="position:absolute;right:7px;bottom:6px;font-size:7px;color:var(--mint)">AI</span></div>
+        <div><div style="font-size:14px;font-weight:600;color:#fff">AI 工作台 · 方形</div><div class="cap" style="margin-top:4px">企业微信 / 钉钉 / B站<br>主色渐变底 ＋ 角标</div></div>
+      </div>
+      <div class="tile av-card">
+        <div class="av circle" style="background:#F4F5F2;border:1px solid rgba(16,19,20,.1)"><svg viewBox="0 0 304 220" class="embDark" style="width:46px"></svg><i style="position:absolute;inset:5px;border-radius:50%;border:1.5px solid var(--accent)"></i></div>
+        <div><div style="font-size:14px;font-weight:600;color:#fff">浅色反白 · 文档号</div><div class="cap" style="margin-top:4px">帮助中心 / 客服 / 知识库<br>纸白底 ＋ 品牌色细环</div></div>
+      </div>
+      <div class="tile av-card">
+        <div class="av-ring">
+          <div class="in">
+            <svg viewBox="0 0 64 64" width="54" height="54" fill="none"><circle cx="32" cy="24" r="11" fill="rgba(225,244,248,.82)"/><path d="M14 55c2-11 10-16 18-16s16 5 18 16" fill="rgba(225,244,248,.78)"/></svg>
+          </div>
+          <span class="pill">FANGZHOU</span>
+        </div>
+        <div><div style="font-size:14px;font-weight:600;color:#fff">成员统一头像框</div><div class="cap" style="margin-top:4px">创始人 / 讲师 / 顾问<br>主题渐变光环 ＋ 底部铭牌</div></div>
+      </div>
+    </div>
+
+    <h3 class="sub lab">Social Profile Banner · 社交主页头图（3:1）</h3>
+    <div class="social-profile rv">
+      <div class="social-banner">
+        <canvas class="live" data-live="silk"></canvas>
+        <div class="traces" style="opacity:.45"></div>
+        <div style="position:absolute;left:40px;top:36px;max-width:520px">
+          <i class="logo lg-h lg-hl" style="width:152px;margin-bottom:18px"></i>
+          <div style="font-size:34px;font-weight:600;color:#fff;letter-spacing:.03em;line-height:1.18">让 AI 进入实际工作</div>
+          <div class="lab" style="color:var(--mint);margin-top:10px">Brand · Enterprise · Gov · fangzhou.ai</div>
+        </div>
+        <div class="chip-scene" data-chip="social" style="position:absolute;right:5%;top:0;width:36%;height:100%"></div>
+      </div>
+      <div class="social-meta">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+          <div class="social-av-wrap"><div class="av circle"><canvas class="live" data-live="silk"></canvas><svg viewBox="0 0 304 220" class="embLight" style="width:42px"></svg></div></div>
+          <div style="display:flex;gap:10px;padding-bottom:6px"><span class="btn ghost sm">私信咨询</span><span class="btn pri sm">关注方舟</span></div>
+        </div>
+        <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-end">
+          <div>
+            <div style="font-size:20px;font-weight:600;color:#fff">方舟智创 FANGZHOU<span class="verified">✓</span></div>
+            <div style="font-size:12px;color:var(--fg2);margin-top:2px">@fangzhou_ai · 为品牌、企业与政府提供可落地的 AI 应用与人工可复核工作流</div>
+          </div>
+          <div class="num" style="display:flex;gap:20px;font-size:12px;color:var(--fg2)"><span><b style="color:#fff">128</b> 动态</span><span><b style="color:#fff">24.6k</b> 关注者</span><span style="color:var(--glow)">fangzhou.ai</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cap"><b>X / LinkedIn / 微博 / 即刻通用主页</b>左侧保留头像遮挡安全区，右侧放置 3D 芯片视觉焦点，保证移动端与桌面端裁切都不遮挡核心文字。</div>
+
+    <h3 class="sub lab">Editorial & Feed Covers · 公众号首图与小红书 / 视频号封面</h3>
+    <div class="wx-grid rv">
+      <div>
+        <div class="wx-hero">
+          <div class="tex" data-tex="velvet"></div>
+          <div class="vf-chip" style="position:absolute;inset:16px;width:auto;height:auto;background:rgb(var(--bg0-rgb)/.35)">
+            <i class="cr tl"></i><i class="cr tr"></i><i class="cr bl"></i><i class="cr br"></i>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <i class="logo lg-h lg-hl" style="width:104px"></i>
+              <span class="lab" style="color:var(--glow);font-size:10px">CASE STUDY · 01</span>
+            </div>
+            <div>
+              <div style="font-size:28px;font-weight:600;color:#fff;letter-spacing:.03em;line-height:1.22">十分钟整理品牌简报：<br>可人工复核的 AI 工作流</div>
+              <div style="font-size:12px;color:var(--mint);margin-top:8px;font-weight:300">方舟智创 · 品牌与企业 AI 实践</div>
+            </div>
+          </div>
+        </div>
+        <div class="tile" style="margin-top:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:16px">
+          <div>
+            <div class="lab" style="color:var(--glow);font-size:9px">次图 · 1:1 列表卡片</div>
+            <div style="font-size:15px;font-weight:600;color:#fff;margin-top:4px">方舟 AI 工作台 2.0：任务状态岛与实时协作</div>
+            <div style="font-size:12px;color:var(--fg2);margin-top:4px">微信订阅号 / 服务号多图文次条规范</div>
+          </div>
+          <div style="width:68px;height:68px;border-radius:8px;overflow:hidden;position:relative;flex-shrink:0;border:1px solid rgb(var(--glow-rgb)/.4)"><div class="tex" data-tex="wiregrid" data-fade="none"></div><svg viewBox="0 0 304 220" class="embLight" style="position:absolute;left:50%;top:50%;width:34px;transform:translate(-50%,-50%)"></svg></div>
+        </div>
+        <div class="cap"><b>微信公众号 2.35:1 首图 ＋ 1:1 次图</b>首图套用「芯片引脚框」统一版式，信息集中在居中 1:1 安全区内，转发朋友圈不裁字。</div>
+      </div>
+      <div>
+        <div class="xhs-pair">
+          <div class="xhs-card">
+            <canvas class="live" data-live="silk"></canvas>
+            <div style="position:absolute;inset:12px;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:14px;display:flex;flex-direction:column;justify-content:space-between">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="lab" style="font-size:8px;padding:3px 7px;border-radius:999px;background:rgb(var(--bg0-rgb)/.65);color:var(--glow);border:1px solid rgb(var(--glow-rgb)/.45)">AI WORKFLOW</span>
+                <svg viewBox="0 0 304 220" class="embLight" style="width:22px"></svg>
+              </div>
+              <div>
+                <div style="font-size:24px;font-weight:600;color:#fff;line-height:1.25">别再盲用<br>大模型</div>
+                <div style="font-size:11px;color:rgba(225,244,248,.85);margin-top:8px;line-height:1.6">给品牌团队的 3 个落地 AI 流程</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-size:9px;color:var(--mint)">
+                <span>方舟智创</span><span class="num">01 / 06</span>
+              </div>
+            </div>
+          </div>
+          <div class="xhs-card" style="background:#F3F4F0;color:#101314;padding:12px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <i class="logo lg-h lg-hd" style="width:82px"></i>
+              <span class="lab num" style="font-size:8px;color:#5C676D">ISSUE 12</span>
+            </div>
+            <div style="flex:1;margin:10px 0;border-radius:6px;position:relative;overflow:hidden;background:var(--bg0)">
+              <div class="tex" data-tex="velvet"></div>
+              <div style="position:absolute;left:12px;right:12px;bottom:12px;color:#fff;font-size:18px;font-weight:600;line-height:1.3">政企知识库<br>怎么做到零幻觉</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:10px;color:#4A5459">干货拆解 · 收藏备用</span>
+              <i style="width:24px;height:6px;border-radius:3px;background:var(--accent);display:block"></i>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>小红书 / 视频号 3:4 竖版双模板</b>左：流光科技风（新品与发布会）；右：杂志色卡风（干货与案例复盘）。</div>
+      </div>
+    </div>
+
+    <h3 class="sub lab">Visual Frame System · 品牌视觉框规范</h3>
+    <div class="g2 rv">
+      <div>
+        <div class="tile vf-box">
+          <div class="traces" style="opacity:.55"></div>
+          <div class="vf-chip">
+            <i class="cr tl"></i><i class="cr tr"></i><i class="cr bl"></i><i class="cr br"></i>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="display:flex;align-items:center;gap:7px;font-size:11px;color:#fff"><i class="live-dot"></i><span class="lab">FZ · LIVE STREAM</span></span>
+              <span class="lab num" style="color:var(--fg2);font-size:10px">16:9 / 01:24:08</span>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:20px;font-weight:600;color:#fff">直播画面 · 演示截图 · 嘉宾画中画</div>
+              <div style="font-size:12px;color:var(--fg2);margin-top:6px">四角取自原标模块转折，统一所有视频与产品演示画框</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:10px">
+              <i class="logo lg-h lg-hl" style="width:86px"></i>
+              <span class="lab" style="font-size:9px;color:var(--mint)">Speaker · 林予 / 产品设计</span>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>F1 芯片引脚框</b>适用于直播推流、产品录屏、圆桌嘉宾框与公众号首图。</div>
+      </div>
+
+      <div>
+        <div class="tile vf-box" style="background:radial-gradient(ellipse at 50% 0%, var(--sea), var(--bg0) 72%)">
+          <div class="vf-aurora-wrap">
+            <div class="vf-aurora-in">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="lab" style="color:var(--glow)">Aurora Glass Frame</span>
+                <svg viewBox="0 0 304 220" class="embLight" style="width:24px"></svg>
+              </div>
+              <div>
+                <div style="font-size:20px;font-weight:600;color:#fff">流光旋转边框 ＋ 稳定暗底</div>
+                <div style="font-size:12px;color:var(--fg2);margin-top:6px;line-height:1.7">1.5px 渐变光线沿圆角外框匀速流动，焦点集中在边框，不干扰内部正文阅读。</div>
+              </div>
+              <div style="display:flex;gap:8px"><span class="btn pri sm">立即体验</span><span class="btn ghost sm">查看文档</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>F2 流光玻璃框</b>适用于官网核心功能卡、AI 生成结果弹窗与活动主视觉框。</div>
+      </div>
+
+      <div>
+        <div class="tile vf-box" style="background:linear-gradient(155deg,#25343A,#0B1A20)">
+          <div class="vf-editorial">
+            <div class="media">
+              <div class="tex" data-tex="wiregrid" data-fade="none"></div>
+              <div style="position:absolute;inset:0;background:rgb(var(--bg0-rgb)/.42);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center">
+                <div style="font-size:17px;font-weight:600;color:#fff;line-height:1.45">“AI 的价值不在炫技，<br>而在每一份能交付的成果。”</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px">
+              <i class="logo lg-h lg-hd" style="width:76px"></i>
+              <span style="font-size:11px;color:#4A5459">客户案例 · 人物金句</span>
+              <span class="lab" style="font-size:8px;padding:3px 7px;border-radius:4px;background:var(--accent);color:#fff">ARK</span>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>F3 杂志色卡框</b>白边留白 ＋ 底部署名条，适用于人物金句、案例海报与社媒图文。</div>
+      </div>
+
+      <div>
+        <div class="tile vf-box">
+          <div class="vf-meet">
+            <div class="tex" data-tex="velvet"></div>
+            <div class="traces" style="opacity:.4"></div>
+            <i class="logo lg-h lg-hl" style="position:absolute;left:18px;top:16px;width:96px"></i>
+            <div class="lab" style="position:absolute;right:18px;top:19px;font-size:8px;color:var(--mint)">MEETING BACKDROP · 16:9</div>
+            <!-- silhouette safe-zone indicator -->
+            <div style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:110px;height:110px;border:1px dashed rgba(255,255,255,.22);border-bottom:0;border-radius:60px 60px 0 0;display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,255,255,.45)">人像安全区</div>
+            <div style="position:absolute;left:18px;bottom:14px;padding:6px 12px;border-radius:8px;background:rgb(var(--bg0-rgb)/.72);border-left:2px solid var(--glow);backdrop-filter:blur(8px)">
+              <div style="font-size:12px;font-weight:600;color:#fff">林予 · 产品设计</div>
+              <div class="lab" style="font-size:8px;color:var(--fg2)">fangzhou.ai</div>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>F4 线上会议虚拟背景（16:9）</b>腾讯会议 / 飞书 / Zoom 通用，标志与铭牌避开中央人像区。</div>
+      </div>
+    </div>
+
+    <h3 class="sub lab">Web Open Graph & UI Kit · 网站链接分享卡与网页组件</h3>
+    <div class="g2 rv" style="align-items:start">
+      <div>
+        <div class="og-card">
+          <div class="og-img">
+            <canvas class="live" data-live="silk"></canvas>
+            <div style="position:absolute;left:28px;top:24px;right:42%">
+              <i class="logo lg-h lg-hl" style="width:116px;margin-bottom:18px"></i>
+              <div style="font-size:26px;font-weight:600;color:#fff;line-height:1.25">让 AI 进入实际工作</div>
+              <div style="font-size:12px;color:rgba(225,244,248,.82);margin-top:8px;line-height:1.6">品牌 · 企业 · 政务可落地 AI 工作流与工作台</div>
+            </div>
+            <div class="chip-scene" data-chip="og" style="position:absolute;right:0;top:6%;width:42%;height:88%"></div>
+          </div>
+          <div style="padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <div class="lab" style="font-size:9px;color:var(--glow)">fangzhou.ai</div>
+              <div style="font-size:14px;font-weight:600;color:#fff;margin-top:3px">方舟智创 FANGZHOU — 企业级 AI 应用方案</div>
+              <div style="font-size:12px;color:var(--fg2);margin-top:2px">从一份简报到可人工复核的交付流程，服务品牌、企业与政府机构。</div>
+            </div>
+          </div>
+        </div>
+        <div class="cap"><b>网站链接分享卡（OG Image 1200×630）</b>官网链接分享到微信群、飞书、Slack、X 时的统一预览视觉。</div>
+      </div>
+
+      <div class="tile" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span class="lab" style="color:var(--glow)">Web Component Kit</span>
+          <span style="display:flex;gap:6px;font-size:11px">
+            <span style="padding:3px 9px;border-radius:999px;background:rgb(var(--glow-rgb)/.15);color:var(--glow)">● 运行中</span>
+            <span style="padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mint)">✓ 已复核</span>
+          </span>
+        </div>
+        <div class="ui-kit">
+          <div class="kpi"><div class="lab" style="font-size:9px;color:var(--fg2)">提纲产出</div><div class="v num">10<span style="font-size:13px;font-weight:400;color:var(--mint)"> min</span></div><div style="font-size:11px;color:var(--fg2)">品牌简报结构化</div></div>
+          <div class="kpi"><div class="lab" style="font-size:9px;color:var(--fg2)">复核准确率</div><div class="v num">99.4<span style="font-size:13px;font-weight:400;color:var(--mint)">%</span></div><div style="font-size:11px;color:var(--fg2)">带溯源引用标注</div></div>
+          <div class="kpi"><div class="lab" style="font-size:9px;color:var(--fg2)">交付提速</div><div class="v num">3.4<span style="font-size:13px;font-weight:400;color:var(--mint)">×</span></div><div style="font-size:11px;color:var(--fg2)">多角色并行审批</div></div>
+        </div>
+        <div class="prompt-box">
+          <div style="font-size:13px;color:#fff"><span style="color:var(--glow);margin-right:8px">✦</span>生成 Q4 品牌发布会提纲，并标出需法务复核项</div>
+          <span class="btn pri sm" style="flex-shrink:0">执行 →</span>
+        </div>
+        <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:42px;height:42px;border-radius:6px;background:#fff;padding:4px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px">
+              <i style="background:#101314"></i><i style="background:#101314"></i><i></i><i style="background:var(--accent)"></i>
+              <i style="background:#101314"></i><i></i><i style="background:#101314"></i><i style="background:#101314"></i>
+              <i></i><i style="background:var(--accent)"></i><i style="background:#101314"></i><i></i>
+              <i style="background:#101314"></i><i style="background:#101314"></i><i></i><i style="background:#101314"></i>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#fff">扫码关注「方舟智创」</div>
+              <div style="font-size:11px;color:var(--fg2)">文章尾部导流条 · 品牌色二维码视觉框</div>
+            </div>
+          </div>
+          <i class="logo lg-h lg-hl" style="width:84px"></i>
+        </div>
+        <div class="cap" style="margin-top:12px"><b>官网内页组件与尾部导流</b>所有数据卡、Prompt 输入框、状态胶囊与二维码导流条实时跟随全局主题与字体。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div><i class="logo lg-h lg-hl"></i>方舟智创 · FANGZHOU DYNAMIC VISUAL IDENTITY 4.0</div>
+  <div style="text-align:right">标志：随包原始透明 PNG ｜ 图形模块坐标实测自原标<br>纹理与动效为实时生成 · 2026.11.25</div>
+</footer>
+</main>
+
+<script>
+/* =========================================================
+   THEMES & FONTS
+   ========================================================= */
+const THEMES = {
+  deep:    { name: "深海青",  bg0:"#051016", bg1:"#0A1C23", sea:"#14354E", plume:"#2E7188", accent:"#3B858D", glow:"#2BCFE1", glow2:"#6FA8FF", mint:"#8FDCD2" },
+  glacier: { name: "冰川蓝",  bg0:"#040E18", bg1:"#0A1826", sea:"#0F3557", plume:"#1E6FA8", accent:"#1F8FC9", glow:"#3BC4FF", glow2:"#8F9BFF", mint:"#A6DCF7" },
+  jade:    { name: "芯片青",  bg0:"#04110F", bg1:"#0A1D1A", sea:"#0F3B34", plume:"#1F7A6B", accent:"#2A9D8F", glow:"#5EEAD4", glow2:"#9BF2B4", mint:"#A7F0E0" },
+  aurora:  { name: "极光",    bg0:"#07081A", bg1:"#0E1028", sea:"#1D2257", plume:"#3A47A8", accent:"#4B6BFF", glow:"#3EF0E6", glow2:"#B98BFF", mint:"#B9C6FF" },
+  ember:   { name: "深海金",  bg0:"#0A0B0D", bg1:"#15161A", sea:"#22303A", plume:"#3E6B73", accent:"#3B858D", glow:"#F2C46D", glow2:"#2BCFE1", mint:"#E9D9B0" }
+};
+const FONTS = {
+  pingfang: { name: "苹方 PingFang SC", short: "苹方", stack: '"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif', desc: "推荐。完整的中英数字符集与 6 档字重，几何感强、屏幕清晰，最适合「未来感 / 科技」气质。" },
+  hiragino: { name: "冬青黑体 Hiragino Sans GB", short: "冬青黑体", stack: '"Hiragino Sans GB","PingFang SC",sans-serif', desc: "更圆润温和的黑体，字面略小、留白多，适合政务与企业场景。" },
+  display:  { name: "站酷庆科黄油体（企业字库）", short: "黄油体", stack: '"FZDisplay","PingFang SC",sans-serif', desc: "原企业标题字体，单字重。注意：企业字库为精简字符集，本页 522 个汉字中缺 103 个，缺字会由苹方补齐，无法做到 100% 统一；正式落地需购买或补全完整字库。" },
+  reading:  { name: "思源宋体（企业字库）", short: "思源宋体", stack: '"FZReading","Songti SC",serif', desc: "原企业正文字体。更具人文与出版气质，未来感较弱。企业字库为精简字符集，本页缺 103 个汉字，由宋体补齐。" },
+  songti:   { name: "宋体 Songti SC", short: "宋体", stack: '"Songti SC","STSong",serif', desc: "系统宋体，多字重。用于对比参考。" }
+};
+let T = { ...THEMES.deep }, themeKey = "deep", motion = true;
+const SHOT = location.search.includes("shot");
+
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb2hex = (r, g, b) => "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return rgb2hex(f(0) * 255, f(8) * 255, f(4) * 255); }
+function customTheme(h) { return { name: "自定义 " + h + "°", bg0: hsl2hex(h, 60, 5), bg1: hsl2hex(h, 42, 9), sea: hsl2hex(h, 55, 19), plume: hsl2hex(h, 45, 36), accent: hsl2hex(h, 42, 40), glow: hsl2hex(h, 85, 56), glow2: hsl2hex((h + 40) % 360, 85, 68), mint: hsl2hex(h, 55, 78) }; }
+
+function applyTheme(key, hue) {
+  themeKey = key; T = key === "custom" ? customTheme(hue) : { ...THEMES[key] };
+  const r = document.documentElement.style;
+  ["bg0", "bg1", "sea", "plume", "accent", "glow", "glow2", "mint"].forEach(k => r.setProperty("--" + k, T[k]));
+  r.setProperty("--glow-rgb", hex2rgb(T.glow).join(" ")); r.setProperty("--accent-rgb", hex2rgb(T.accent).join(" ")); r.setProperty("--bg0-rgb", hex2rgb(T.bg0).join(" "));
+  document.querySelectorAll(".th").forEach(b => b.classList.toggle("on", b.dataset.k === key));
+  document.getElementById("footTheme").textContent = T.name;
+  document.getElementById("themeName").textContent = T.name;
+  document.getElementById("posterTheme").textContent = T.name.replace(/自定义 /, ""); document.getElementById("coverTheme").textContent = T.name.replace(/自定义 /, "");
+  renderColor(); repaintTextures(); renderEmbSvgs(); renderLanyard(); document.querySelectorAll(".accHex").forEach(e => e.textContent = T.accent);
+}
+function applyFont(key) {
+  const f = FONTS[key]; document.documentElement.style.setProperty("--font", f.stack);
+  document.getElementById("footFont").textContent = f.short;
+  document.getElementById("fontLabel").textContent = "Current Family · " + f.name;
+  document.getElementById("fontDesc").textContent = f.desc;
+  document.getElementById("fontSel").value = key;
+}
+
+/* =========================================================
+   STATIC TEXTURES (wiregrid / velvet) — themed
+   ========================================================= */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; }
+function rgba(h, a) { return `rgba(${hex2rgb(h).join(",")},${a})`; }
+function grain(x, w, h, R, a) { const n = Math.min(45000, w * h / 12); for (let i = 0; i < n; i++) { x.fillStyle = R() < .5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.4})`; x.fillRect(R() * w, R() * h, .5, .5); } }
+function rrect(x, px, py, pw, ph, r) {
+  r = Math.min(r, pw * .45, ph * .45);
+  x.beginPath(); x.moveTo(px + r, py); x.lineTo(px + pw - r, py); x.arcTo(px + pw, py, px + pw, py + r, r);
+  x.lineTo(px + pw, py + ph - r); x.arcTo(px + pw, py + ph, px + pw - r, py + ph, r);
+  x.lineTo(px + r, py + ph); x.arcTo(px, py + ph, px, py + ph - r, r);
+  x.lineTo(px, py + r); x.arcTo(px, py, px + r, py, r); x.closePath();
+}
+function wiregrid(x, w, h, R, mode) {
+  const s = Math.min(1.8, Math.max(.75, Math.min(w, h) / 240));
+  const bg = x.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, T.bg0); bg.addColorStop(.52, mix(T.bg0, T.sea, .68)); bg.addColorStop(1, T.bg0);
+  x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  const lx = w * .76, ly = h * .2, D = Math.hypot(w, h);
+  const rad = x.createRadialGradient(lx, ly, 0, lx, ly, D * .85);
+  rad.addColorStop(0, rgba(T.glow, .22)); rad.addColorStop(.45, rgba(T.accent, .10)); rad.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = rad; x.fillRect(0, 0, w, h);
+  const step = 28 * s;
+  x.strokeStyle = rgba(T.glow, .06); x.lineWidth = .7 * s;
+  for (let gx = (w * .5) % step; gx < w; gx += step) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, h); x.stroke(); }
+  for (let gy = (h * .5) % step; gy < h; gy += step) { x.beginPath(); x.moveTo(0, gy); x.lineTo(w, gy); x.stroke(); }
+  x.strokeStyle = rgba(T.mint, .16); x.lineWidth = .8 * s;
+  for (let gx = (w * .5) % step; gx < w; gx += step * 2) for (let gy = (h * .5) % step; gy < h; gy += step * 2) {
+    x.beginPath(); x.moveTo(gx - 2.5 * s, gy); x.lineTo(gx + 2.5 * s, gy); x.moveTo(gx, gy - 2.5 * s); x.lineTo(gx, gy + 2.5 * s); x.stroke();
+  }
+  const sc = (78 * s) / 304, cw = 304 * sc, ch = 220 * sc, gapX = cw * 1.24, gapY = ch * 1.32;
+  const cols = Math.ceil(w / gapX) + 2, rows = Math.ceil(h / gapY) + 2;
+  for (let r = -1; r < rows; r++) for (let c = -1; c < cols; c++) {
+    const ox = c * gapX + (r & 1 ? gapX * .5 : 0) - cw * .2, oy = r * gapY - ch * .15;
+    const cx = ox + cw * .5, cy = oy + ch * .5;
+    const dist = Math.hypot(cx - lx, cy - ly) / (D * .88);
+    const L = Math.min(1, Math.max(0, Math.pow(Math.max(0, 1 - dist), 1.35) + (R() - .45) * .22));
+    x.save();
+    if (L > .55) { x.shadowColor = T.glow; x.shadowBlur = (5 + 6 * L) * s; }
+    x.lineWidth = (.85 + L * .75) * s;
+    for (let bi = 0; bi < EMB.length; bi++) {
+      const [bx, by, bw, bh] = EMB[bi];
+      const rx = ox + bx * sc, ry = oy + by * sc, rw = bw * sc, rh = bh * sc;
+      const bL = Math.min(1, Math.max(0, L + (R() - .5) * .25));
+      rrect(x, rx + .4 * s, ry + .4 * s, rw - .8 * s, rh - .8 * s, 2.2 * s);
+      if (bL > .45) { x.fillStyle = rgba(T.glow, .025 + .075 * bL); x.fill(); }
+      x.strokeStyle = bL > .68 ? rgba(T.mint, .45 + .5 * bL) : rgba(T.glow, .10 + .58 * bL);
+      x.stroke();
+    }
+    x.restore();
+  }
+  grain(x, w, h, R, .024);
+  if (mode === "tb") { const c = hex2rgb(T.bg0).join(","); let g = x.createLinearGradient(0, 0, 0, h * .3); g.addColorStop(0, `rgba(${c},.9)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, w, h); g = x.createLinearGradient(0, h * .5, 0, h * .78); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},.96)`); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+}
+function velvet(x, w, h, R) {
+  const m = Math.min(w, h), s = Math.max(.8, m / 216);
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, mix(T.sea, T.plume, .55)); g.addColorStop(.5, mix(T.bg1, T.sea, .7)); g.addColorStop(1, T.bg0); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.lineCap = "round"; const nf = Math.ceil(h / (45 * s)) + 3;
+  for (let q = 0; q < nf; q++) { const light = q % 2 === 0; x.filter = `blur(${(8 + R() * 8) * s}px)`;
+    x.strokeStyle = light ? rgba(T.mint, .1 + R() * .1) : rgba(T.bg0, .45 + R() * .2); x.lineWidth = (18 + R() * 26) * s;
+    const y0 = -50 * s + q * (h / (nf - 2)) + R() * 20 * s; x.beginPath(); x.moveTo(-40 * s, y0); x.bezierCurveTo(w * .3, y0 - 30 * s + R() * 60 * s, w * .6, y0 + 40 * s + R() * 50 * s, w + 40 * s, y0 + 10 * s + R() * 60 * s); x.stroke(); }
+  x.filter = `blur(${2.5 * s}px)`;
+  for (let q = 0; q < 3; q++) { x.strokeStyle = rgba(T.mint, .12 + R() * .1); x.lineWidth = (2 + R() * 2) * s; const y0 = h * (.12 + q * .3) + R() * 30 * s; x.beginPath(); x.moveTo(-20, y0); x.bezierCurveTo(w * .35, y0 - 20 * s, w * .55, y0 + 50 * s, w + 20, y0 + 30 * s); x.stroke(); }
+  x.filter = "none"; grain(x, w, h, R, .035);
+}
+const TEX = { wiregrid, feather: wiregrid, velvet };
+let texToken = 0;
+function repaintTextures() {
+  const els = [...document.querySelectorAll("[data-tex]")], tok = ++texToken; let i = 0;
+  (function next() { if (tok !== texToken) return; const t0 = performance.now();
+    while (i < els.length && performance.now() - t0 < 30) { const el = els[i++]; const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) continue;
+      try { const d = Math.min(2, devicePixelRatio || 1), c = document.createElement("canvas"); c.width = w * d; c.height = h * d; const x = c.getContext("2d"); x.scale(d, d);
+        TEX[el.dataset.tex](x, w, h, mulberry32((i + 3) * 7919), el.dataset.fade || ""); el.style.backgroundImage = `url(${c.toDataURL("image/jpeg", .9)})`; } catch (e) { console.error(e); } }
+    if (i < els.length) setTimeout(next, 0); })();
+}
+
+/* =========================================================
+   LIVE SILK — single WebGL renderer shared by all canvases
+   ========================================================= */
+const FS = `precision mediump float;
+uniform vec2 uR; uniform float uT; uniform vec3 uC0,uC1,uC2,uC3,uC4;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+void main(){
+  vec2 uv=gl_FragCoord.xy/uR; float asp=uR.x/uR.y; vec2 p=vec2(uv.x*asp,uv.y); float t=uT; float yd=1.-uv.y;
+  float s=p.x+yd*yd*.55*asp-yd*.25+.08*sin(yd*3.2+t*.25)+.22*fbm(vec2(p.x*1.1,yd*1.5-t*.05));
+  float fine=sin(s*uR.y*.9+fbm(vec2(s*5.,yd*2.+t*.07))*10.);
+  float strands=pow(.5+.5*fine,5.);
+  float coarse=.5+.5*sin(s*30.-t*.7);
+  vec2 L=vec2(asp*1.02,1.06); float d=distance(p,L)/max(asp*.8,1.);
+  float glow=exp(-d*2.4);
+  float fold=exp(-pow((s-asp*.55-.1*sin(t*.2))*3.6,2.));
+  vec3 col=mix(uC0,uC1,smoothstep(1.4,.2,d));
+  col=mix(col,uC2,smoothstep(.95,.05,d)*.85);
+  col+=mix(uC3,uC4,uv.y*.5)*strands*(.05+glow*1.15)*(.55+.45*coarse);
+  col+=uC3*glow*glow*.6;
+  col*=1.-fold*.6*(1.-glow*.7);
+  col*=.8+.2*smoothstep(0.,.55,uv.y);
+  gl_FragColor=vec4(col,1.);
+}`;
+const GL = (() => {
+  const c = document.createElement("canvas"); const gl = c.getContext("webgl", { premultipliedAlpha: false, antialias: false });
+  if (!gl) return null;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}")); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; ["uR", "uT", "uC0", "uC1", "uC2", "uC3", "uC4"].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  return { c, gl, U };
+})();
+const lives = [...document.querySelectorAll("canvas.live")].map((el, i) => ({ el, ctx: el.getContext("2d"), seed: i * 13.7 }));
+const v3 = h => hex2rgb(h).map(v => v / 255);
+let t0 = performance.now(), frozenT = 12;
+function drawLive(force) {
+  const t = motion ? (performance.now() - t0) / 1000 + 12 : frozenT;
+  if (!GL) return;
+  const { c, gl, U } = GL; const vh = innerHeight;
+  for (const L of lives) {
+    const r = L.el.getBoundingClientRect(); if (!force && (r.bottom < -50 || r.top > vh + 50 || !r.width)) continue;
+    const q = Math.min(1.25, devicePixelRatio || 1) * (r.width * r.height > 900000 ? .7 : 1);
+    const w = Math.max(2, Math.round(L.el.offsetWidth * q)), h = Math.max(2, Math.round(L.el.offsetHeight * q));
+    if (L.el.width !== w || L.el.height !== h) { L.el.width = w; L.el.height = h; }
+    if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    gl.viewport(0, 0, w, h); gl.uniform2f(U.uR, w, h); gl.uniform1f(U.uT, t + L.seed);
+    gl.uniform3fv(U.uC0, v3(T.bg0)); gl.uniform3fv(U.uC1, v3(T.sea)); gl.uniform3fv(U.uC2, v3(T.plume)); gl.uniform3fv(U.uC3, v3(T.glow)); gl.uniform3fv(U.uC4, v3(T.glow2));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    L.ctx.drawImage(c, 0, c.height - h, w, h, 0, 0, w, h);
+  }
+}
+function loop() { drawLive(false); updateChips(); requestAnimationFrame(loop); }
+
+/* =========================================================
+   3D CHIP MARK
+   ========================================================= */
+const EMB = [[55,0,89,55],[161,0,88,55],[1,55,54,55],[249,55,55,55],[55,111,89,54],[161,111,88,54],[1,166,54,53],[249,166,55,53]];
+const LIFT = [120, 150, 95, 135, 170, 110, 145, 100];
+function cuboid(cls, x, y, w, d, h, z, extra = "") {
+  return `<div class="cb ${cls}" style="--x:${x}px;--y:${y}px;--w:${w}px;--d:${d}px;--h:${h}px;--z:${z}px;${extra}"><i class="fk"></i><i class="fb"></i><i class="fl"></i><i class="fr"></i><i class="ff"></i><i class="ft"></i></div>`;
+}
+const chips = [];
+function buildChip(host, P, opts = {}) {
+  const k = P * .62 / 304, ew = 304 * k, eh = 220 * k, ox = (P - ew) / 2, oy = (P - eh) / 2;
+  const sinkH = P * .11, plateH = P * .05, modH = P * .09, zbase = sinkH + plateH;
+  const standZ = eh / 2 + P * .045;
+  let html = `<div class="chip-world" style="width:${P}px;height:${P}px;--zbase:${zbase}px;--stand:${standZ}px;--ew:${ew}px;--eh:${eh}px">`;
+  html += `<div class="chip-shadow" style="left:${P * .05}px;top:${P * .1}px;width:${P * .95}px;height:${P * .95}px"></div>`;
+  html += cuboid("sink", P * .05, P * .05, P * .9, P * .9, sinkH, 0);
+  html += cuboid("plate", 0, 0, P, P, plateH, sinkH, "");
+  html += `<div class="proj" style="--pz:${zbase + .6}px"><div class="reflect"></div><div class="proj-line"></div></div><div class="bob"><div class="mods">`;
+  EMB.forEach(([x, y, w, h]) => {
+    html += cuboid("mod", ox + x * k + .6, oy + y * k + .6, w * k - 1.2, h * k - 1.2, modH, zbase);
+  });
+  html += `</div></div>`;
+  if (!opts.mini) {
+    const deco = `<div class="plate-deco" style="--h:${plateH}px">
+      ${[[.04, .04], [.94, .04], [.04, .94], [.94, .94]].map(([a, b]) => `<i class="screw" style="left:${a * P}px;top:${b * P}px"></i>`).join("")}
+      <div class="txt" style="left:${P * .07}px;top:${P * .62}px;transform:rotate(-90deg);transform-origin:left top">FANGZHOU</div>
+      <div class="txt" style="left:${P * .38}px;top:${P * .06}px;font-size:${P / 40}px">ENTERPRISE · AI</div>
+      <div class="ticks" style="right:${P * .06}px;top:${P * .55}px">${Array.from({ length: 9 }).map((_, i) => `<i style="width:${i % 4 === 0 ? 12 : 6}px"></i>`).join("")}</div></div>`;
+    html = html.replace(/(<div class="cb plate"[^>]*>)/, "$1" + deco.replace(/\n/g, ""));
+  }
+  html += `</div>`;
+  host.innerHTML = html;
+  const world = host.querySelector(".chip-world");
+  const st = { host, world, rx: opts.rx ?? 58, rz: opts.rz ?? -32, spin: opts.spin ?? true, speed: opts.speed ?? 8, scale: opts.scale ?? 1, drag: false };
+  chips.push(st);
+  if (opts.draggable) {
+    let sx, sy, srz, srx;
+    host.addEventListener("pointerdown", e => { st.drag = true; sx = e.clientX; sy = e.clientY; srz = st.rz; srx = st.rx; host.setPointerCapture(e.pointerId); host.style.cursor = "grabbing"; });
+    host.addEventListener("pointermove", e => { if (!st.drag) return; st.rz = srz + (e.clientX - sx) * .4; st.rx = Math.max(10, Math.min(80, srx - (e.clientY - sy) * .3)); });
+    host.addEventListener("pointerup", () => { st.drag = false; host.style.cursor = "grab"; });
+    host.style.cursor = "grab";
+  }
+  if (opts.autoExplode) setInterval(() => { if (motion) host.classList.toggle("exploded"); }, opts.autoExplode);
+  return st;
+}
+let lastT = performance.now();
+function updateChips() {
+  const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  for (const c of chips) { if (c.spin && motion && !c.drag) c.rz += dt * c.speed; c.world.style.transform = `scale(${c.scale}) rotateX(${c.rx}deg) rotateZ(${c.rz}deg)`; }
+}
+
+/* =========================================================
+   LOGO VARIANTS (SVG of the 8 modules)
+   ========================================================= */
+const rects = (attr = "", f = () => "") => EMB.map(([x, y, w, h], i) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" ${attr} ${f(i)}/>`).join("");
+const wireRects = (pad = 1.5, attr = "", f = () => "") => EMB.map(([x, y, w, h], i) => `<rect x="${(x + pad).toFixed(1)}" y="${(y + pad).toFixed(1)}" width="${(w - pad * 2).toFixed(1)}" height="${(h - pad * 2).toFixed(1)}" rx="5.5" ${attr} ${f(i)}/>`).join("");
+const ORDER = [2, 0, 1, 3, 5, 4, 6, 7];
+function dots() { let s = ""; EMB.forEach(([x, y, w, h]) => { for (let a = x + 5; a < x + w; a += 10) for (let b = y + 5; b < y + h; b += 10) s += `<circle cx="${a}" cy="${b}" r="3.2" style="animation-delay:${((a * 7 + b * 13) % 24) / 10}s"/>`; }); return s; }
+function gridV() { let s = ""; for (let gx = -2; gx < 7; gx++) for (let gy = -1; gy < 5; gy++) { const x = gx * 53.5 + 1, y = gy * 55; s += `<rect class="bg" x="${x}" y="${y}" width="50" height="51" rx="3" style="animation-delay:${((gx * 5 + gy * 3 + 20) % 9) / 3}s"/>`; } return s + rects('class="fg"'); }
+function wireBlocksAnimated() {
+  return EMB.map(([x, y, w, h], i) => {
+    const ord = ORDER.indexOf(i), p = 1.5;
+    return `<rect class="wb" x="${(x + p).toFixed(1)}" y="${(y + p).toFixed(1)}" width="${(w - p * 2).toFixed(1)}" height="${(h - p * 2).toFixed(1)}" rx="5.5" style="animation-delay:${(ord * .09).toFixed(2)}s"/>`;
+  }).join("");
+}
+function renderVariants() {
+  const V = [
+    ["V1 · Master Wireframe", "线框主标（标准）", "全套 VI 标准图形，圆角发光描边循环绘制", `<svg class="v-outline" viewBox="0 0 304 220">${wireRects(1.2, "", i => `style="animation-delay:${i * .12}s"`)}</svg>`, true],
+    ["V2 · Dot Matrix", "点阵标", "由 LED 点阵构成，适合屏幕与灯牌", `<svg class="v-dot" viewBox="0 0 304 220">${dots()}</svg>`, false],
+    ["V3 · Data Pulse", "数据脉冲", "模块按顺序点亮，表达数据传递", `<svg class="v-pulse" viewBox="0 0 304 220">${rects("", i => `style="animation-delay:${ORDER.indexOf(i) * .22}s"`)}</svg>`, false],
+    ["V4 · Scan", "扫描标", "光束扫过模块，用于识别与验证界面", `<svg class="v-scan" viewBox="0 0 304 220"><defs><clipPath id="cpS">${rects()}</clipPath><linearGradient id="gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--glow)" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></linearGradient></defs><g fill="var(--sea)">${rects()}</g><g clip-path="url(#cpS)"><rect class="bar" x="0" y="0" width="304" height="46" fill="url(#gS)"/></g><g fill="none" stroke="var(--glow)" stroke-opacity=".5">${rects()}</g></svg>`, false],
+    ["V5 · Flow", "流光标", "渐变在模块间流动，用于发布会主视觉", `<svg viewBox="0 0 304 220"><defs><linearGradient id="gF" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="var(--plume)"/><stop offset=".45" stop-color="var(--glow)"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="var(--plume)"/><animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0" dur="3.2s" repeatCount="indefinite"/></linearGradient></defs><g fill="url(#gF)">${rects()}</g></svg>`, false],
+    ["V6 · Grid System", "网格系统", "标志嵌入无限模块网格，用于空间与背景", `<svg class="v-grid" viewBox="0 0 304 220" style="width:78%">${gridV()}</svg>`, false],
+    ["V7 · Loader", "加载标", "模块逐个出现，作为加载与等待提示", `<svg class="v-loader" viewBox="0 0 304 220">${rects("", i => `style="animation-delay:${ORDER.indexOf(i) * .14}s;animation-duration:2.8s"`)}</svg>`, false],
+    ["V8 · Hologram", "全息标", "色彩通道错位，用于活动与潮流物料", `<svg class="v-holo" viewBox="0 0 304 220"><g class="c1" fill="var(--glow)" opacity=".85">${rects()}</g><g class="c2" fill="var(--glow2)" opacity=".85">${rects()}</g><g fill="#fff" opacity=".9">${rects()}</g></svg>`, false]
+  ];
+  document.getElementById("variants").innerHTML = V.map(([t, n, d, svg, isMaster]) => `<div><div class="tile var${isMaster ? " master" : ""}"><span class="tag lab">${t}</span>${svg}</div><div class="cap"><b>${n}</b>${d}</div></div>`).join("");
+  document.getElementById("motionLock").innerHTML = `<svg viewBox="0 0 304 220">${wireBlocksAnimated()}</svg><i class="wm"></i>`;
+  document.getElementById("loaderMini").innerHTML = `<svg class="v-loader" viewBox="0 0 304 220" style="width:100%">${rects("", i => `style="animation-delay:${ORDER.indexOf(i) * .14}s"`)}</svg>`;
+  document.getElementById("traceEmb").innerHTML = `<g fill="none" stroke="var(--glow)" stroke-width="4.2" stroke-linejoin="round">${wireRects(1.4)}</g><g fill="var(--glow)" opacity=".08">${wireRects(1.4)}</g>`;
+}
+function renderAnRow() {
+  const tiles = Object.values(THEMES).map(t => `<div><div class="tile center" style="height:120px;background:${t.bg0};--glow:${t.glow};--accent:${t.accent};--mint:${t.mint};--plume:${t.plume}"><i class="logo lg-h lg-hl" style="width:78%"></i></div><div class="cap" style="text-align:center"><b>${t.name}</b></div></div>`).join("");
+  document.getElementById("anRow").innerHTML = tiles + `<div><div class="tile center" style="height:120px;background:#0A1C23;--an:linear-gradient(110deg,#93A8E6,#8094D6 60%,#C9D2F2)"><i class="logo lg-h lg-hl" style="width:78%"></i></div><div class="cap" style="text-align:center"><b>原色（旧）</b>蓝紫，不随主题</div></div>`;
+}
+function renderEmbSvgs() {
+  document.querySelectorAll(".embLight").forEach(s => { s.classList.add("emb-wire-light"); s.innerHTML = wireRects(1.6); });
+  document.querySelectorAll(".embDark").forEach(s => { s.classList.add("emb-wire-dark"); s.innerHTML = wireRects(1.8); });
+}
+
+/* =========================================================
+   COLOR SECTION
+   ========================================================= */
+function cmyk([r, g, b]) { const R = r / 255, G = g / 255, B = b / 255, K = 1 - Math.max(R, G, B); if (K >= 1) return [0, 0, 0, 100]; return [(1 - R - K) / (1 - K), (1 - G - K) / (1 - K), (1 - B - K) / (1 - K), K].map(v => Math.round(v * 100)); }
+function sw(name, en, hex, use, big) { const rgb = hex2rgb(hex), light = rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11 > 150;
+  return `<div class="sw ${big ? "big" : ""}"><div class="c" style="background:${hex}"><span class="lab" style="color:${light ? "#101314" : "rgba(255,255,255,.8)"}">${en}</span></div><div class="t num"><b>${name}</b>HEX ${hex}<br>RGB ${rgb.join(" / ")}<br>CMYK ${cmyk(rgb).join(" / ")}<br>${use}</div></div>`; }
+function renderColor() {
+  document.getElementById("primary").innerHTML = sw("深渊底", "Abyss", T.bg0, "舞台底色 · 压住画面", 1) + sw("品牌主色", "Brand", T.accent, "识别色块 · 芯片基板", 1) + sw("冷银", "Silver", "#C7CBD0", "硬件结构与文字", 1);
+  document.getElementById("secondary").innerHTML = sw("深海", "Sea", T.sea, "大面过渡") + sw("海青", "Teal", T.plume, "次级色块") + sw("高光", "Glow", T.glow, "发光线框 · ≤3%") + sw("副高光", "Glow 2", T.glow2, "渐变 · 图表") + sw("雾色", "Mist", T.mint, "标题点缀") + sw("纸白", "Paper", "#F2F3EF", "纸张 · 浅底");
+  document.getElementById("ratio").innerHTML = `<div style="width:56%;background:${T.bg0};color:${T.mint}">深渊底 56%</div><div style="width:22%;background:${T.sea};color:${T.mint}">深海 22%</div><div style="width:12%;background:${T.accent};color:#fff">主色 12%</div><div style="width:7%;background:#C7CBD0;color:#101314">冷银 7%</div><div style="width:3%;background:${T.glow}"></div>`;
+  document.getElementById("grads").innerHTML = `<div class="grad" style="background:linear-gradient(90deg,${T.bg0},${T.sea},${T.plume},${T.glow},${T.plume},${T.sea})"><span class="lab">Abyss → Glow</span></div><div class="grad" style="background:linear-gradient(120deg,${T.glow},${T.accent},${T.bg0},${T.accent},${T.glow2})"><span class="lab">Silk Light</span></div><div class="grad" style="background:linear-gradient(90deg,${T.glow},${T.glow2},${T.glow},${T.glow2})"><span class="lab">Aurora Duo</span></div>`;
+  document.querySelectorAll(".pillrow").forEach(p => p.innerHTML = [T.bg0, T.sea, T.plume, T.glow].map(c => `<i style="display:block;width:14px;height:6px;border-radius:3px;background:${c}"></i>`).join(""));
+}
+
+/* =========================================================
+   BADGES
+   ========================================================= */
+function badge(type, s) {
+  const p = v => (v * s).toFixed(2) + "px", W = 216, H = 344;
+  const slot = `<div style="left:${p(W / 2 - 20)};top:${p(12)};width:${p(40)};height:${p(9)};border-radius:${p(5)};background:#000;box-shadow:0 0 0 ${p(.6)} rgba(255,255,255,.18);z-index:10"></div>`;
+  const info = (dark) => {
+    const fg = dark ? "#101314" : "#fff", mu = dark ? "#4A5459" : "rgba(220,240,244,.8)", ln = dark ? "rgba(16,19,20,.18)" : "rgb(var(--glow-rgb)/.42)";
+    return `<div class="lab num" style="right:${p(18)};top:${p(230)};font-size:${p(7)};color:${mu};z-index:3">FZ / 001</div>
+    <div style="left:${p(18)};top:${p(224)};font-size:${p(38)};font-weight:600;line-height:1;letter-spacing:${p(2)};color:${fg};z-index:3">林予</div>
+    <div style="left:${p(18)};top:${p(271)};font-size:${p(11)};font-weight:300;letter-spacing:${p(1.8)};color:${mu};z-index:3">产品设计</div>
+    <div style="left:${p(18)};right:${p(18)};top:${p(298)};height:${p(.7)};background:${ln};z-index:3"></div>
+    <div style="left:${p(18)};right:${p(18)};top:${p(307)};display:flex;justify-content:space-between;align-items:center;z-index:3">
+      <span style="display:flex;align-items:center;gap:${p(5)}"><i style="width:${p(6.5)};height:${p(6.5)};border-radius:${p(1.4)};border:${p(1.2)} solid var(--glow);box-shadow:0 0 ${p(6)} var(--glow)"></i><span class="lab" style="font-size:${p(6.5)};color:${mu}">Staff</span></span>
+      <span style="font-size:${p(8.5)};letter-spacing:${p(1.6)};color:${mu}">员工证</span></div>`;
+  };
+  const logo = (top = 40) => `<i class="logo lg-h lg-hl" style="left:${p(18)};top:${p(top)};width:${p(116)};z-index:3"></i><div class="lab" style="left:${p(18)};top:${p(top + 40)};font-size:${p(5.4)};color:rgba(220,245,248,.72);z-index:3">Personnel Access</div>`;
+  let inner = "";
+  if (type === "d1") inner = `<canvas class="live" data-live="silk"></canvas>${logo()}${info()}<div style="inset:${p(5)};border:${p(1.1)} solid rgb(var(--glow-rgb)/.72);border-radius:${p(8)};box-shadow:inset 0 0 ${p(10)} rgb(var(--glow-rgb)/.18);z-index:4"></div>`;
+  if (type === "d2") inner = `<div class="tex" data-tex="wiregrid" data-fade="tb"></div>${["bg0", "sea", "plume", "accent", "glow"].map((c, i) => `<div class="lab num" style="left:${p(156)};top:${p(40 + i * 17.5)};width:${p(44)};height:${p(13)};border-radius:${p(4)};background:${i === 4 ? "var(--glow)" : "rgb(var(--bg0-rgb)/.65)"};border:${p(1)} solid ${i === 4 ? "var(--glow)" : "rgb(var(--glow-rgb)/.55)"};display:flex;align-items:center;justify-content:center;font-size:${p(4.6)};letter-spacing:${p(.4)};color:${i === 4 ? "#041015" : "var(--mint)"};z-index:3">${i === 4 ? "FZ·001" : "M0" + (i + 1)}</div>`).join("")}${logo()}${info()}<div class="sweep"></div>`;
+  if (type === "d3") inner = `<div class="tex" data-tex="velvet"></div>${logo(38)}
+      <div style="left:${p(16)};top:${p(142)};width:${p(184)};height:${p(186)};background:#F2F3EF;border-radius:${p(4)};box-shadow:0 ${p(6)} ${p(14)} rgba(0,0,0,.5);z-index:3;overflow:hidden">
+        <div style="position:absolute;left:${p(8)};top:${p(8)};right:${p(8)};height:${p(70)};border-radius:${p(3)};border:${p(1)} solid rgb(var(--glow-rgb)/.65);background:linear-gradient(135deg,var(--bg0),var(--sea) 55%,var(--accent))"><span class="lab num" style="position:absolute;left:${p(6)};bottom:${p(5)};font-size:${p(5)};color:var(--mint)">Brand <b class="accHex" style="font-weight:500"></b></span></div>
+        <div style="position:absolute;left:${p(8)};top:${p(90)};font-size:${p(30)};font-weight:600;line-height:1;letter-spacing:${p(1.6)};color:#101314">林予</div>
+        <div style="position:absolute;left:${p(8)};top:${p(128)};font-size:${p(10)};font-weight:300;letter-spacing:${p(1.6)};color:#3A4348">产品设计</div>
+        <div class="lab num" style="position:absolute;right:${p(8)};top:${p(96)};font-size:${p(7)};color:#101314">FZ / 001</div>
+        <div style="position:absolute;left:${p(8)};right:${p(8)};top:${p(152)};height:${p(.7)};background:rgba(16,19,20,.18)"></div>
+        <div style="position:absolute;left:${p(8)};right:${p(8)};top:${p(161)};display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:${p(4)}"><i style="width:${p(5.5)};height:${p(5.5)};border:${p(1.2)} solid var(--accent);border-radius:${p(1)}"></i><span class="lab" style="font-size:${p(5.6)};color:#566268">Staff</span></span><span style="font-size:${p(8)};letter-spacing:${p(1.4)};color:#2E363B">员工证</span></div>
+      </div><div class="lab" style="right:${p(4)};top:${p(40)};writing-mode:vertical-rl;font-size:${p(5.6)};color:var(--mint);z-index:3">Fangzhou · FZ 001</div>`;
+  if (type === "d4") inner = `<div style="inset:0;background:radial-gradient(ellipse at 60% 30%,var(--sea),var(--bg0) 70%)"></div><div class="traces" style="mask-image:none;opacity:.8"></div>
+      <div class="chip-scene" data-chip="badge" style="left:${p(18)};top:${p(18)};width:${p(180)};height:${p(190)};z-index:2"></div>
+      <i class="logo lg-h lg-hl" style="left:${p(18)};top:${p(36)};width:${p(84)};z-index:3;opacity:.95"></i>${info()}<div class="sweep"></div>`;
+  return `<div class="tilt"><div class="badge" style="width:${p(W)};height:${p(H)};border-radius:${p(12)};background:var(--bg0)">${inner}${slot}<div class="glare"></div><div style="inset:0;border-radius:${p(12)};box-shadow:inset 0 0 0 1px rgb(var(--glow-rgb)/.28);z-index:11;pointer-events:none"></div></div></div>`;
+}
+function renderBadges() {
+  const D = [["d1", "D1 · 丝流线框", "实时流光 · 发光细线框 · 标准员工"], ["d2", "D2 · 线格蓝图", "8 模块呼吸线框矩阵 + 线框胶囊 · 创意与产品团队"], ["d3", "D3 · 深潮色卡", "丝绒底 + 线框色卡信息块 · 政企驻场与访客"], ["d4", "D4 · 透光芯片", "暗玻发光线框 3D 芯片标 + 走线 · 技术与研发团队"]];
+  document.getElementById("badges").innerHTML = D.map(([k, n, d]) => `<div class="bcol">${badge(k, 1.18)}<h4>${n}</h4><div class="cap">${d}</div></div>`).join("");
+  document.querySelectorAll(".tilt").forEach(el => {
+    const b = el.firstElementChild;
+    el.addEventListener("mousemove", e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      b.style.transform = `rotateY(${(x - .5) * 18}deg) rotateX(${(.5 - y) * 14}deg) translateZ(10px)`; b.style.setProperty("--gx", x * 100 + "%"); b.style.setProperty("--gy", y * 100 + "%"); });
+    el.addEventListener("mouseleave", () => { b.style.transform = ""; });
+  });
+  }
+function renderLanyard() { document.getElementById("lanyardRun").innerHTML = Array.from({ length: 16 }).map((_, i) => i % 2 ? `<span class="lab">Fangzhou · Staff · ${T.name}</span>` : `<i class="logo lg-h lg-hl"></i>`).join(""); }
+
+/* =========================================================
+   INTERACTIONS
+   ========================================================= */
+const MEGA = { 品牌: [["品牌简报 → 待复核提纲", "上传品牌简报，十分钟得到结构化提纲，标注需人工确认的部分。"], ["社媒内容日历", "按品牌语气生成一个月选题与文案草稿，可逐条审批。"], ["视觉物料批量生成", "依据 VI 规范批量输出海报，自动校验标志与色彩用法。"]],
+  企业: [["企业知识助手", "接入内部文档，员工用自然语言查询制度与流程。"], ["会议纪要与待办", "自动生成纪要、分派待办并跟踪完成情况。"], ["合同审阅", "标注风险条款与缺失项，输出可复核的修改建议。"]],
+  政务: [["政务服务问答", "7×24 小时解答办事指南，复杂问题转人工。"], ["公文起草与校对", "按公文格式生成初稿，校对用词与引用。"], ["民意分析", "汇总热线与留言，按主题生成周报。"]] };
+function renderMega(k) {
+  document.getElementById("megaLeft").innerHTML = Object.keys(MEGA).map((n, i) => `<div class="${n === k ? "on" : ""}" data-k="${n}">${n}<small>${["BRAND", "ENTERPRISE", "GOV"][i]}</small></div>`).join("");
+  document.getElementById("megaRight").innerHTML = MEGA[k].map(([h, p], i) => `<div class="task" style="animation-delay:${i * 80}ms"><div class="k lab">Task 0${i + 1}</div><h5>${h}</h5><p>${p}</p><div class="go">进入 →</div></div>`).join("");
+  document.querySelectorAll("#megaLeft div").forEach(d => d.onclick = () => renderMega(d.dataset.k));
+}
+let prog = 62, stage = 1;
+const OUT = ["发布会提纲 v2 · 12 条", "标注待确认 3 处", "预计 2 分钟完成"];
+function renderSteps() {
+  const S = [["整理简报", "12 页 → 1 份摘要"], ["生成提纲", `已产出 ${Math.round(prog / 100 * 12)} / 12 条`], ["人工复核", "指派：林予"]];
+  document.getElementById("steps").innerHTML = S.map(([b, s], i) => { const c = i < stage ? "done" : i === stage ? "run" : "wait"; const lbl = c === "done" ? "✓ 已完成" : c === "run" ? "● 进行中" : "○ 待复核";
+    return `<div class="step ${c}"><div class="s lab">${lbl}</div><b>${b}</b><small>${s}</small>${c === "run" ? `<div class="prog"><i style="--p:${prog}%"></i></div>` : ""}</div>`; }).join("");
+  const txt = stage === 1 ? `进行中 · 生成提纲 ${Math.round(prog)}%` : stage === 2 ? "待复核 · 请林予确认" : "已完成 · 整理简报";
+  ["islandT", "island2t"].forEach(id => document.getElementById(id).textContent = txt);
+  document.querySelectorAll(".island").forEach(i => i.style.setProperty("--p", (stage === 2 ? 100 : prog) + "%"));
+  document.querySelectorAll(".pbar").forEach(b => b.style.setProperty("--p", prog + "%"));
+  const di = document.getElementById("di"); di.className = "di" + (stage === 1 ? " wide" : ""); di.innerHTML = stage === 1 ? `<span>生成提纲</span><span class="num" style="color:var(--glow)">${Math.round(prog)}%</span>` : "";
+}
+function tick() {
+  if (!motion) return;
+  if (stage === 1) { prog += 3.5; if (prog >= 100) { prog = 100; stage = 2; } } else { stage = 1; prog = 8; }
+  renderSteps();
+}
+let typeI = 0, typeL = 0;
+function typeLoop() { if (motion) { const s = OUT[typeL]; typeI++; if (typeI > s.length + 14) { typeI = 0; typeL = (typeL + 1) % OUT.length; } document.getElementById("typeOut").textContent = s.slice(0, Math.min(typeI, s.length)); } setTimeout(typeLoop, 90); }
+let heroI = 0;
+function heroLoop() { if (motion) { const d = document.querySelectorAll("#heroThemes div"); d.forEach(x => x.classList.remove("on")); void d[0].offsetWidth; heroI = (heroI + 1) % 4; d[heroI].classList.add("on"); } }
+
+function setupTester() {
+  const i = document.getElementById("tIn"), sz = document.getElementById("tSize"), w = document.getElementById("tW"), ls = document.getElementById("tLs"), o = document.getElementById("tOut");
+  const up = () => { o.textContent = i.value; o.style.fontSize = sz.value + "px"; o.style.fontWeight = w.value; o.style.letterSpacing = ls.value / 100 + "em";
+    document.getElementById("tSizeV").textContent = sz.value; document.getElementById("tWV").textContent = w.value; document.getElementById("tLsV").textContent = (ls.value / 100).toFixed(2); };
+  [i, sz, w, ls].forEach(e => e.addEventListener("input", up)); up();
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+function initControls() {
+  const chipHTML = Object.entries(THEMES).map(([k, t]) => `<button class="th" data-k="${k}" title="${t.name}" style="background:conic-gradient(${t.glow} 0 25%, ${t.accent} 0 50%, ${t.sea} 0 75%, ${t.bg0} 0)"></button>`).join("");
+  document.getElementById("themeChips").innerHTML = chipHTML; document.getElementById("themeChips2").innerHTML = chipHTML;
+  document.querySelectorAll(".th").forEach(b => b.onclick = () => applyTheme(b.dataset.k));
+  const onHue = e => { document.getElementById("hue").value = document.getElementById("hue2").value = e.target.value; clearTimeout(onHue.t); applyThemeLite(+e.target.value); onHue.t = setTimeout(() => applyTheme("custom", +e.target.value), 260); };
+  ["hue", "hue2"].forEach(id => document.getElementById(id).addEventListener("input", onHue));
+  const fs = document.getElementById("fontSel"); fs.innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.name}</option>`).join(""); fs.onchange = () => applyFont(fs.value);
+  const ab = document.getElementById("anBtn"); ab.onclick = () => { const o = document.body.classList.toggle("an-orig"); ab.classList.toggle("on", !o); ab.textContent = o ? "斜块 原色" : "斜块 主题色"; };
+  const mb = document.getElementById("motionBtn"); mb.onclick = () => { motion = !motion; mb.classList.toggle("on", motion); mb.textContent = motion ? "动效 开" : "动效 关"; document.body.classList.toggle("nomotion", !motion); if (!motion) frozenT = (performance.now() - t0) / 1000 + 12; else t0 = performance.now() - (frozenT - 12) * 1000; };
+  document.getElementById("chipSpin").onclick = e => { mainChip.spin = !mainChip.spin; e.target.classList.toggle("on", mainChip.spin); };
+  document.getElementById("chipExplode").onclick = e => { const h = document.getElementById("mainChip"); h.classList.toggle("exploded"); e.target.classList.toggle("on", h.classList.contains("exploded")); e.target.textContent = h.classList.contains("exploded") ? "放平贴合基板" : "垂直立起标志"; };
+}
+function applyThemeLite(h) { const t = customTheme(h); T = t; const r = document.documentElement.style; ["bg0", "bg1", "sea", "plume", "accent", "glow", "glow2", "mint"].forEach(k => r.setProperty("--" + k, t[k])); r.setProperty("--glow-rgb", hex2rgb(t.glow).join(" ")); r.setProperty("--bg0-rgb", hex2rgb(t.bg0).join(" ")); }
+
+let mainChip;
+renderVariants(); renderAnRow(); renderBadges(); renderMega("品牌"); initControls(); setupTester();
+// chips
+buildChip(document.getElementById("coverChip"), 340, { rz: -30, speed: 6, autoExplode: 5200 });
+mainChip = buildChip(document.getElementById("mainChip"), 360, { draggable: true, speed: 9 });
+document.querySelectorAll("[data-chip]").forEach(h => { const k = h.dataset.chip, P = { badge: 118, card: 120, slide: 200, icon: 70, social: 148, avatar: 54, og: 130 }[k] || 120; buildChip(h, P, { mini: k !== "slide", speed: (k === "icon" || k === "avatar") ? 14 : 10, rx: 55, autoExplode: (k === "slide" || k === "social") ? 6000 : 0 }); });
+// live canvases created after badges -> refresh list
+lives.length = 0; document.querySelectorAll("canvas.live").forEach((el, i) => lives.push({ el, ctx: el.getContext("2d"), seed: i * 13.7 }));
+const QP = new URLSearchParams(location.search); applyFont(FONTS[QP.get("font")] ? QP.get("font") : "pingfang"); applyTheme(THEMES[QP.get("theme")] ? QP.get("theme") : "deep");
+renderSteps(); setInterval(tick, 420); typeLoop(); setInterval(heroLoop, 4000);
+// reveal
+if (SHOT) document.querySelectorAll(".rv").forEach(e => e.classList.add("in"));
+else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }); document.querySelectorAll(".rv").forEach(e => io.observe(e)); }
+// toc
+const links = [...document.querySelectorAll("#toc a")];
+const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("main section[id]").forEach(s => so.observe(s));
+if (SHOT) { document.querySelector(".cover").style.height = "900px"; document.querySelector(".side").style.position = "absolute"; document.querySelector(".dock").style.position = "absolute"; const sec = new URLSearchParams(location.search).get("sec"); if (sec) { document.querySelectorAll("main > section, footer").forEach(x => { if (x.id !== sec) x.style.display = "none"; }); document.querySelector("main").style.marginTop = -(+new URLSearchParams(location.search).get("off") || 0) + "px"; } }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
